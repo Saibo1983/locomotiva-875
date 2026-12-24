@@ -151,6 +151,16 @@ Mesh.prototype.tube=function(pts,r,c,s=.5){if(pts.length<3){this.sweep(pts,r,c,s
  out.push(pts[pts.length-1]);
  const o2=[out[0]];for(let i=1;i<out.length;i++)if(Math.hypot(...sub(out[i],o2[o2.length-1]))>1e-3)o2.push(out[i]);
  this.sweep(o2,r,c,s,HQ?10:8)};
+// registro dei tubi per lo strumento "Modifica": di ogni tubo di M e CYB ricorda asse completo (centri degli anelli gia' disegnati, coordinate MONDO), punti di controllo (indici u sull'asse), raggio, colore e i vertici che occupa; non cambia la geometria
+const TUBI=[];let tubIn=false,tubAx=null,tubCap=true;
+function tubReg(m,kind,pts,r,c,s,fn){if(tubIn||!m.edit)return fn();const i0=m.d.length;tubIn=true;try{fn()}finally{tubIn=false}
+ const a=pts[0],z=pts[pts.length-1];if(typeof r=='function'||pts.length<2||(pts.length>6&&Math.hypot(...sub(a,z))<2))return; // niente profili variabili e anelli chiusi (volantini)
+ const x=tubAx,u=[0],N=x.length,sg=(m.d.length-i0)/72/(tubCap?N:N-1);
+ for(let i=1;i<pts.length-1;i++){let b=1e18,k=Math.min(u[i-1]+1,x.length-1);for(let j=k;j<x.length-1;j++){const d=Math.hypot(...sub(x[j],pts[i]));if(d<b-1e-9){b=d;k=j}}u.push(k)}u.push(x.length-1);
+ TUBI.push({m,kind,ax:x.map((_,i)=>{const q=[0,0,0],l=i==N-1;for(let k=0;k<sg;k++)for(let j=0;j<3;j++)q[j]+=m.d[i0+((l?i-1:i)*sg+k)*72+(l?60:0)+j]/sg;return q}),u,r,c,s,cap:tubCap,key:kind+r+pts.map(p=>p.map(v=>v.toFixed(1)).join()).join(';'),i0,i1:m.d.length,tag:TAGI})}
+{const P=Mesh.prototype,sw=P.sweep,tu=P.tube;
+ P.sweep=function(p,r,c,s=.6,seg,caps){if(this.edit){tubAx=p;tubCap=caps!==false}return tubReg(this,p.length>2?'s':'t',p,r,c,s,()=>sw.call(this,p,r,c,s,seg,caps))};
+ P.tube=function(p,r,c,s=.5){return tubReg(this,'t',p,r,c,s,()=>tu.call(this,p,r,c,s))}}
 // prisma: poligono convesso in XY estruso in Z
 TAGI=TGN("prisma: poligono convesso in XY estruso in Z");
 Mesh.prototype.prism=function(poly,z0,z1,c,s=.25){const n=poly.length,f=(i,z)=>[poly[i][0],poly[i][1],z];
@@ -198,7 +208,7 @@ Mesh.prototype.label=function(c,r,u,t){const n=norm(cross(r,u)),w=[1,1,1];
  [[a,t[0],t[3]],[b,t[2],t[3]],[d,t[2],t[1]],[a,t[0],t[3]],[d,t[2],t[1]],[e,t[0],t[1]]].forEach(q=>this.v(q[0],n,w,.1,[q[1],q[2]]))};
 
 /* ---------- carrozzeria ---------- */
-const M=new Mesh(warp), TR=new Mesh(), RR=new Mesh(warp), GL=new Mesh(warp), CYB=new Mesh();
+const M=new Mesh(warp), TR=new Mesh(), RR=new Mesh(warp), GL=new Mesh(warp), CYB=new Mesh(), ED=new Mesh();M.edit=CYB.edit=true; // ED: tubi in modifica
 const rivets=(x0,y0,x1,y1,z,step=17)=>{const L=Math.hypot(x1-x0,y1-y0),n=Math.round(L/step),sg=z<0?-1:1;
  for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;M.rivet([x,y,z-sg],[0,0,sg])}};
 // telaio
@@ -312,7 +322,7 @@ TAGI=TGN("tubo curvo morbido (Catmull-Rom)");
 function pipe(pts,r,c=C.blk,sh=.75,flat=false){const out=[],P=i=>pts[Math.max(0,Math.min(pts.length-1,i))];
  for(let i=0;i<pts.length-1;i++){const a=P(i-1),b=P(i),cc=P(i+1),d=P(i+2);
   for(let k=0;k<7;k++){const t=k/7;out.push([0,1,2].map(j=>.5*(2*b[j]+(cc[j]-a[j])*t+(2*a[j]-5*b[j]+4*cc[j]-d[j])*t*t+(3*b[j]-a[j]-3*cc[j]+d[j])*t*t*t)))}}
- out.push(pts[pts.length-1]);if(flat)out.forEach((q,i)=>out[i]=[q[0],lv(q[0],q[1]),q[2]]);M.sweep(out,r,c,sh,10)}
+ out.push(pts[pts.length-1]);if(flat)out.forEach((q,i)=>out[i]=[q[0],lv(q[0],q[1]),q[2]]);tubReg(M,'c',flat?pts.map(q=>[q[0],lv(q[0],q[1]),q[2]]):pts,r,c,sh,()=>M.sweep(out,r,c,sh,10))}
 const along=(p,ax,h)=>{const q=p.slice();q[ax]+=h;return q};
 // raccordo: collare + dado esagonale
 TAGI=TGN("raccordo: collare + dado esagonale");
@@ -442,7 +452,8 @@ for(const s of[-1,1]){
    a=nrm(sb(P0,J)),JwF=warp(mir(J)),WTF=warp([-376,290,112]),hg=y=>mir(inv(JwF[0]+(WTF[0]-JwF[0])*(JwF[1]-y)/(JwF[1]-WTF[1]),y,zh(y))),n=nrm(sb(hg(JwF[1]-14),J)),e1=Pt(98,668),g=nrm(sb(e1,J)),b=nrm([-a[0],a[1],a[2]]),
    S=ad(J,b,34),w1=Pt(66,655).map((v,i)=>i==2?85:v),w2=[xc+sn*54,646,106];
    const R=3.4,Q=(p)=>[p[0],p[1],s*p[2]];
-   prun(s,[[x0,651,92],P0,ad(J,a,22),ad(J,a,6)],R,C.blk);
+   // tubo corto dalla cassetta alla braga: percorso ritoccato dall'utente (24/12/2026, tubo destro davanti, punti MONDO), uguale e simmetrico su tutti e quattro
+   prun(s,[[-225.5,692.4,86.5],[-230.3,676.5,96.2],[-233,670.5,97]].map(q=>mir(inv(...q))),R,C.blk);
    prun(s,[Pt(94,672),e1,S,ad(J,b,20),ad(J,b,6)],R,C.blk);
    prun(s,[ad(J,n,6),hg(JwF[1]-14),hg(JwF[1]-28),hg(JwF[1]-42),hg(JwF[1]-58),hg(JwF[1]-76),hg(JwF[1]-100),[J[0]+(xq[3]-J[0])*(J[1]-450)/(J[1]-290),450,112],[xq[3],290,112],[X2(150),150,112],[X(yS),yS,112],[X(60),60,112],[X(45),45,114]],R,C.blk);
    for(const [t,l] of[[a,16],[b,16],[n,16]]){M.cyl(Q(J),Q(ad(J,t,l)),5,5,C.brass,BR,12);M.cyl(Q(ad(J,t,l-1.6)),Q(ad(J,t,l)),5.8,5.8,C.brass,BR,12)}
@@ -499,19 +510,38 @@ TAGI=TGN("tubo lungo il fianco destro della caldaia dalla cabina al corpo ottona
   // attorno al duomo del vapore (cilindro r 96 centrato a x mesh 100) il tubo sporge ancora di 8 mm per non attraversarlo
   // tracciato disegnato dall'utente (rosso): poco sopra il corrimano nero (y mondo 669), leggermente in discesa verso la camera a fumo; in corrispondenza dei tubi della sabbia sporge dal fasciame (+19 mm) e passa ALL'ESTERNO, sopra di essi, con tratto dritto e due rampe (foto modellino_06); la leva della sabbia gli passa davanti; davanti scende al rubinetto
   Y=x=>688-11*Math.min(1,(440-x)/718),hump2=x=>{const d=Math.abs(x-154);return d<45?1:d>75?0:.5*(1+Math.cos(Math.PI*(d-45)/30))},P=(x,y,x2=x)=>inv(x,y,zS(x,y)+OFF+19*hump(x2)+8*hump2(x2)),
-  xs=[440,360,280,229,199,169,154,139,109,79,40,-40,xc+137,xc+110,xc+82,xc+50,xc+25,xc,xc-25,xc-50,xc-82,xc-110,xc-137,-420,-500,-580,-650,-705],
-  pts=xs.map(x=>P(x,Y(x)));
- // da x -278 il tubo e' dritto a quota 677 (utente); in fondo curva dolce ad angolo retto verso il basso (raggio 14), poi scende lungo la fascia fino al rubinetto in x -719 y 634 z 119 (utente)
- {const zb=y=>Math.sqrt(125.9*125.9-(y-609)*(y-609));for(const t of[30,60,90]){const a=t*Math.PI/180,x=-705-14*Math.sin(a),y=663+14*Math.cos(a);pts.push(inv(x,y,t<90?Math.max(zb(y),zS(x,y)+OFF):zb(y)))}
-  for(const y of[655,650])pts.push(inv(XF,y,zb(y)))}
+  xs=[440,360,280,229,199,169,154,139,109,79,40,-40,xc+137,xc+110,xc+82,xc+50,xc+25,xc,xc-25,xc-50,xc-82,xc-110,xc-137,-420,-500,-580,-650],
+  // tratto davanti al duomo del vapore ritoccato dall'utente (24/12/2026): punti MONDO al posto di quelli calcolati
+  RIT={229:[242.6,681.1,85.9],199:[211.1,682.2,92.4],169:[182.6,682.8,91],154:[164.4,682.9,91.2],139:[141.2,684.2,90.5],109:[105.9,685,90],79:[78.3,681.2,87],40:[40,681.6,85.9]},
+  pts=xs.map(x=>RIT[x]?inv(...RIT[x]):P(x,Y(x)));
+ // da x -278 il tubo e' dritto a quota 677 (utente); in fondo curva di 90 gradi verso il basso fino al rubinetto (x -719,6), dietro il corrimano nero come nel ritocco dell'utente
+ // curva finale: raccordo unico (Bezier) senza pieghe, raggio minimo ~22 mm: dal tratto orizzontale aderente alla lamiera passa DIETRO il corrimano nero, poi esce e scende verticale nel dado del rubinetto
+ for(const x of[-665,-676,-684])pts.push(inv(x,677,98.14));
+ {const B=[[-690.6,677,98.14],[-704.77,677,98.14],[-717.78,664.31,102.08],[-718.93,668.91,111.03],[-719.6,658.2,121],[-719.6,645,121]],K=[1,5,10,10,5,1];
+  for(let i=0;i<=7;i++){const t=i/7;pts.push(inv(...[0,1,2].map(j=>B.reduce((q,p,k)=>q+K[k]*t**k*(1-t)**(5-k)*p[j],0))))}}
  {const u0=pts[0];pts.unshift([u0[0]+95,u0[1],u0[2]],[u0[0]+67,u0[1],u0[2]])}
  prun(s,pts,3.6);
  // il tubo attraversa la parete anteriore della cabina (mesh x 470-486): premistoppa ottonato sulla faccia esterna, dado ottonato all'interno
  {const u=P(440,Y(440));M.cyl([470-9,u[1],s*u[2]],[470,u[1],s*u[2]],5.8,5.8,C.brass,BR,10);M.cyl([470-9,u[1],s*u[2]],[470-7,u[1],s*u[2]],6.8,6.8,C.brass,BR,6);M.cyl([487,u[1],s*u[2]],[494,u[1],s*u[2]],5,5,C.brass,BR,6)}
- // rubinetto ottonato (foto del vero): corpo con dado, cappello in alto dove entra il tubo, leva laterale; asse nel punto indicato dall'utente (x -719, y 634, z 119), la parte bassa entra nel fasciame
- {const b=inv(XF,634,122),c=(y0,y1,r,n=14)=>M.cyl([b[0],b[1]+y0,s*b[2]],[b[0],b[1]+y1,s*b[2]],r,r,C.brass,BR,n);
-  c(-17,-11,11,6);c(-11,11,8);c(-2,3,9.6,6);c(11,16,9.6,6);M.ball([b[0],b[1]-17,s*b[2]],7,C.brass,BR);
-  M.cyl([b[0]+8,b[1]+3,s*b[2]],[b[0]+22,b[1]+3,s*b[2]],1.8,1.8,C.brass,BR,8);M.ball([b[0]+22,b[1]+3,s*b[2]],3.4,C.brass,BR)}
+ // rubinetto in ottone rifatto sulla foto del vero (ritaglio_52): dado esagonale in alto dove entra il tubo, corpo a gomito che piega in avanti e in basso con anello esagonale,
+ // premistoppa orizzontale verso la cabina con la leva dritta che pende, sotto un secondo dado con il tubetto di scarico in rame. Proporzioni lette sulla foto (0,2 mm per pixel, scala STIMATA);
+ // attacco nero alla lamiera e profondita' STIMATI. Costruito in coordinate MONDO (mesh CYB)
+ {const X0=-719.6,Z0=121,B=C.brass,V=(x,y,z=0)=>[X0+x,y,s*(Z0+z)],cy=(a,b,r,q=r,c=B,sh=BR,n=16)=>CYB.cyl(V(...a),V(...b),r,q,c,sh,n),
+  // dado a sei facce vere (cyl in qualita' alta aumenta i lati), con smussi alle due estremita'
+  hex=(a,b,r)=>{const A=V(...a),Q=V(...b),w=norm(sub(Q,A)),L=Math.hypot(...sub(Q,A)),u=Math.abs(w[1])>.9?[1,0,0]:[0,1,0],v=cross(w,u),R=(d,q)=>[0,1,2,3,4,5].map(i=>{const t=i*Math.PI/3+.35;return add(add(A,mul(w,d)),add(mul(u,q*Math.cos(t)),mul(v,q*Math.sin(t))))}),
+   G=[R(0,r*.86),R(r*.16,r),R(L-r*.16,r),R(L,r*.86)];
+   for(let k=0;k<3;k++)for(let i=0;i<6;i++){const j=(i+1)%6;CYB.quad(G[k][i],G[k][j],G[k+1][j],G[k+1][i],B,BR)}
+   for(let i=0;i<6;i++){const j=(i+1)%6;CYB.tri(A,G[0][j],G[0][i],B,BR);CYB.tri(Q,G[3][i],G[3][j],B,BR)}};
+  CYB.edit=false; // il rubinetto non e' un tubo modificabile
+  cy([0,649.5],[0,645.5],4.5,5);hex([0,646],[0,634.5],6.6);cy([0,635],[0,628],4.9);
+  CYB.sweep(smooth([V(0,634),V(-.8,629.5),V(-3.6,625),V(-6.8,620.5),V(-8.3,615.5),V(-8.4,610)],6),5,B,BR,16);
+  hex([-8.4,611.5],[-8.4,604],5.9);cy([-8.4,604.2],[-8.4,601.5],4.2,3.4);
+  cy([-8.4,614,-1],[-8.4,614,-9],3.6,3.6,C.blk,.6);cy([-8.4,614,-5.6],[-8.4,614,-9],7,7,C.blk,.6);
+  CYB.ball(V(1,624.5),5.7,B,BR);cy([3,623.5],[10,623.5],4.8);hex([9,623.5],[16,623.5],6.8);cy([15.8,623.5],[20.5,623.5],4.4,3.6);
+  cy([20,623.5],[23,623.5],1.9,1.9,C.steel,.8,10);CYB.ball(V(23.2,623.5),2.9,B,BR);cy([23.2,622],[23.2,585],1.5,1.5,C.steel,.8,10);
+  cy([3,622],[3,611.5],3.5);hex([3,612.5],[3,604.5],4.8);
+  CYB.sweep(smooth([V(3,606),V(3,600),V(2.4,594.5),V(.2,590),V(-3.4,586.6)],6),2.1,C.cu,.75,12);cy([-3.2,586.8],[-5,585],2.3,2.3,C.dk,.4,10);
+  CYB.edit=true}
  for(const x of[-640,-420,-60,200,380]){const p=P(x,Y(x));clip(p[0],p[1],p[2],s)}}
 
 // compressore (lato sinistro), sagoma dalla foto Roco
@@ -2086,7 +2116,7 @@ function lid(a){CL.d.length=0;const H=new Mesh(),lc=[.13,.13,.14];
  for(let k=0;k<H.d.length;k+=12){const p=warp(Rp([H.d[k],H.d[k+1],H.d[k+2]])),n=Rn([H.d[k+3],H.d[k+4],H.d[k+5]]);CL.d.push(...p,...n,...H.d.slice(k+6,k+12))}}
 lid(0);
 function buf(m,dyn){const b=gl.createBuffer();const o={b,n:0,up(){gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.d),dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);o.n=m.d.length/12}};o.mesh=m;o.up();return o}
-const bG=buf(GL),bR=buf(RR),bW=buf(RW),bF=buf(FL),bLm=buf(LM),bLr=buf(LR),bM=buf(M),bCYB=buf(CYB),bT=buf(TR),bD=buf(WD),bL=buf(WL),bA=buf(axles),bFB=buf(FB),bASH=buf(ASH);motion(0);const bHT=buf(HT,true),bSDR=buf(SDR,true),bCL=buf(CL,true),bYL=buf(DYNL,true),bYR=buf(DYNR,true),bXR=buf(XR,true),bY={up(){bYL.up();bYR.up();bXR.up()}},bSM=buf(SM),bSP=buf(SP),bSD=buf(SDR,true),bPM=buf(PM,true);
+const bG=buf(GL),bR=buf(RR),bW=buf(RW),bF=buf(FL),bLm=buf(LM),bLr=buf(LR),bM=buf(M),bCYB=buf(CYB),bED=buf(ED,true),bT=buf(TR),bD=buf(WD),bL=buf(WL),bA=buf(axles),bFB=buf(FB),bASH=buf(ASH);motion(0);const bHT=buf(HT,true),bSDR=buf(SDR,true),bCL=buf(CL,true),bYL=buf(DYNL,true),bYR=buf(DYNR,true),bXR=buf(XR,true),bY={up(){bYL.up();bYR.up();bXR.up()}},bSM=buf(SM),bSP=buf(SP),bSD=buf(SDR,true),bPM=buf(PM,true);
 const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);
 gl.generateMipmap(gl.TEXTURE_2D);
 // mappa delle ombre
@@ -2156,7 +2186,7 @@ TAGI=TGN("trasparenza per gruppi: GHOST[nome]=alfa (1 pieno, 0..1 trasparente, 0
  window.exOff=(g,sd)=>{if(g==='biellismi'||g==='ruote')return[0,0,(sd||1)*520*ex];const o=OFF[g]||[0,0,0];return[o[0]*ex,o[1]*ex,o[2]*ex]};
  const scene=(main)=>{const def=[],mo=g=>{const o=exOff(g);return model(o[0],o[1],o[2])};
   const put=(g,b,m)=>{const a=GHOST[g];if(a===undefined||a>=1)draw(b,m);else if(a>0&&main)def.push([a,b,m])};
-  put('corpo',bM,mo('corpo'));put('corpo',bCYB,mo('corpo'));if(!cab){put('rivestimenti',bR,mo('rivestimenti'));put('sportelli',bHT,mo('sportelli'));put('sportelli',bSDR,mo('sportelli'));put('sportelli',bCL,mo('sportelli'));put('rivestimenti',bW,mo('rivestimenti'))}
+  put('corpo',bM,mo('corpo'));put('corpo',bCYB,mo('corpo'));if(bED.n)put('corpo',bED,mo('corpo'));if(!cab){put('rivestimenti',bR,mo('rivestimenti'));put('sportelli',bHT,mo('sportelli'));put('sportelli',bSDR,mo('sportelli'));put('sportelli',bCL,mo('sportelli'));put('rivestimenti',bW,mo('rivestimenti'))}
   put('telaio',bA,mo('telaio'));put('forno',bFB,mo('forno'));put('cenerario',bASH,mo('cenerario'));if(track)put('binario',bT,mo('binario'));if(lamps)put('fanali',bLm,mo('fanali'));if(lamps&&!cab)put('fanali',bLr,mo('fanali'));
   for(const s of[1,-1]){const off=s<0?1.5708:0,o=exOff('ruote',s);
    for(const x of AX)put('ruote',bD,model(x+o[0],RD+o[1],s*150+o[2],th+off,s));
@@ -2388,6 +2418,7 @@ function hit(cx,cy){const r=cv.getBoundingClientRect(),nx=(cx-r.left)/r.width*2-
    const qx=sy*e1z-sz*e1y,qy=sz*e1x-sx*e1z,qz=sx*e1y-sy*e1x,v=(Dd[0]*qx+Dd[1]*qy+Dd[2]*qz)*iv;if(v<0||u+v>1)continue;
    const t=(e2x*qx+e2y*qy+e2z*qz)*iv;if(t>1e-3&&t<best){best=t;bn=sync?TN[tg[k/12]]:'parte in movimento (biellismo, ruote, bielle o coperchi)';bm=m}}}
  if(bn===null)return null;return{name:bn,p:[0,1,2].map(i=>c.eye[i]+D[i]*best)}}
+window.HIT875=hit;
 B.onclick=()=>{on=!on;B.classList.toggle('on',on);Lb.style.display='none';Dt.style.display='none'};
 cv.addEventListener('pointerdown',e=>{d0=[e.clientX,e.clientY]});
 cv.addEventListener('pointerup',e=>{if(!on||!d0||Math.hypot(e.clientX-d0[0],e.clientY-d0[1])>6)return;
@@ -2395,6 +2426,95 @@ cv.addEventListener('pointerup',e=>{if(!on||!d0||Math.hypot(e.clientX-d0[0],e.cl
  if(!h){Lb.innerHTML='<b>Nessun pezzo qui</b> (sfondo)';}
  else{const[x,y,z]=h.p.map(v=>Math.round(v));Lb.innerHTML='<b>'+h.name.split(': ')[0].replace(/</g,'&lt;')+'</b><br><small>punto: x '+x+' · y '+y+' · z '+z+' (mm del modello; x negativo = davanti, z positivo = lato sinistro)</small>'}
  Lb.style.display='block'});
+})();
+</script>
+
+<style>
+#edb{position:fixed;left:182px;bottom:10px;z-index:30;border:0;border-radius:18px;padding:8px 13px;font:600 13px system-ui,sans-serif;background:#fff;color:#222;box-shadow:0 1px 6px #0004;cursor:pointer}#edb.on{background:#1f7ae0;color:#fff}
+#edp{position:fixed;left:10px;bottom:54px;z-index:31;display:none;width:330px;max-width:calc(100% - 20px);box-sizing:border-box;background:#fffffff2;color:#111;border-radius:12px;padding:9px 12px;font:13px/1.35 system-ui,sans-serif;box-shadow:0 2px 10px #0005}
+#edp b{font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}#edp b:after{content:' ▾';opacity:.5}#edp.min b:after{content:' ▸'}#edp.min>:not(b){display:none!important}#edp small{color:#555;display:block}#edp .r{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}#edp button{border:1px solid #0002;border-radius:14px;padding:6px 10px;font:600 12px system-ui,sans-serif;background:#fff;color:#222;cursor:pointer}#edp button.k{background:#1f7ae0;color:#fff}#edp button:disabled{opacity:.4}
+#edp textarea{width:100%;height:90px;box-sizing:border-box;margin-top:7px;font:11px monospace;display:none}
+#eds{position:fixed;inset:0;width:100%;height:100%;z-index:18;pointer-events:none;touch-action:none;display:none}#eds circle{pointer-events:all;touch-action:none;cursor:move;fill:#fff;stroke:#1f7ae0;stroke-width:3}#eds circle.s{fill:#e5231b;stroke:#fff}
+@media (max-width:760px){#edb{left:10px;bottom:52px}#edp{bottom:94px}body.mo #edb,body.mo #edp{display:none!important}#edp{width:auto;right:10px;max-width:420px;padding:7px 9px}#edp .r{gap:4px;margin-top:5px}#edp button{padding:6px 7px;font-size:11px}}
+</style>
+<button id="edb" title="Modifica il percorso dei tubi">✏️ Modifica</button>
+<svg id="eds"></svg>
+<div id="edp"><b id="ed_n"></b><small id="ed_i"></small>
+<div id="ed_t">
+<div class="r"><button data-m="0,-1">Avanti</button><button data-m="0,1">Indietro</button><button data-m="1,1">Su</button><button data-m="1,-1">Giù</button><button data-m="2,1">Fuori</button><button data-m="2,-1">Dentro</button></div>
+<div class="r"><button id="ed_a" title="Quanto tubo segue il punto che trascini"></button><button id="ed_p">+ punto</button><button id="ed_d">− punto</button><button id="ed_s">Più sottile</button><button id="ed_g">Più grosso</button><button id="ed_r">Tubo originale</button></div></div>
+<div class="r"><button id="ed_u">Annulla</button><button id="ed_c" class="k">Copia modifiche</button><button id="ed_z">Ripristina tutto</button></div><textarea id="ed_x" readonly></textarea></div>
+<script>
+// STRUMENTO "Modifica" (solo tubi): si tocca un tubo, si trascinano i suoi punti nel piano dello schermo, e "Copia modifiche" prepara il testo da incollare in chat.
+// Le modifiche restano solo in questo browser (localStorage): il modello nel codice non cambia.
+(()=>{const $=id=>document.getElementById(id),B=$('edb'),P=$('edp'),S=$('eds'),KEY='loco875_tubi',NS='http://www.w3.org/2000/svg';
+const AMP=[0,50,100,200,1e9],AMPN=['solo il punto','50 mm','100 mm','200 mm','tutto il tubo'],BLU=[.10,.42,.95];
+let on=false,sel=null,pi=0,amp=1,undo=[],d0=null,drag=null,seen=null,old=[],msg='';
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),cp=q=>q.map(p=>p.slice()),cur=t=>t.e||t.o,r1=v=>Math.round(v*10)/10;
+// identita' del tubo: dipende dai suoi punti originali, cosi' una modifica vecchia non finisce su un tubo diverso
+{const n={};TUBI.forEach((t,i)=>{t.n=i+1;t.o={p:t.u.map(u=>t.ax[u].slice()),u:t.u.slice(),x:[],r:t.r};t.e=null;let k=0;for(const c of t.key)k=(k*31+c.charCodeAt(0))|0;const s=(k>>>0).toString(36);n[s]=(n[s]||0)+1;t.id=s+(n[s]>1?'-'+n[s]:'')})}
+const cr=(q,i,t)=>{const g=j=>q[Math.max(0,Math.min(q.length-1,j))],a=g(i-1),b=g(i),c=g(i+1),d=g(i+2);return[0,1,2].map(j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t))},mix=(a,b,f)=>[0,1,2].map(j=>a[j]+(b[j]-a[j])*f);
+const orig=(t,u)=>{const i=Math.min(Math.floor(u),t.ax.length-2);return mix(t.ax[i],t.ax[i+1],u-i)};
+// asse del tubo = asse ORIGINALE + spostamento dei punti, interpolato lungo il tubo (morbido per le curve "c", lineare per le spezzate): senza modifiche e' identico all'originale.
+// Dove un punto originale e' stato tolto (elenco x) il tratto si ricava dai soli punti rimasti; gli spigoli nuovi delle spezzate vengono raccordati
+function axis(t,c){const n=c.p.length,D=c.p.map((p,i)=>sub(p,orig(t,c.u[i]))),soft=t.kind=='c',o=[],k=[],free=i=>i>=0&&i<n-1&&c.x.some(x=>x>c.u[i]&&x<c.u[i+1]);
+ for(let i=0;i<n;i++){if(!soft&&i&&i<n-1&&(free(i-1)||free(i)||!t.u.includes(c.u[i])))k.push(o.length);o.push(c.p[i]);if(i==n-1)break;const a=c.u[i],b=c.u[i+1];
+  if(free(i)){if(soft)for(let j=1;j<10;j++)o.push(cr(c.p,i,j/10))}
+  else for(let u=Math.floor(a)+1;u<b;u++){const f=(u-a)/(b-a);o.push(add(t.ax[u],soft?cr(D,i,f):mix(D[i],D[i+1],f)))}}
+ for(const i of k.reverse()){const b=o[i],a=o[i-1],d=o[i+1],la=dist(a,b),ld=dist(b,d);if(la<.1||ld<.1)continue;const p=mix(b,a,Math.min(c.r*2.2/la,.45)),q=mix(b,d,Math.min(c.r*2.2/ld,.45));o.splice(i,1,...[0,.2,.4,.6,.8,1].map(f=>mix(mix(p,b,f),mix(b,q,f),f)))}
+ return o}
+// nasconde (o rimette) i triangoli originali del tubo
+function hide(t,v){if(v==!!t.sv)return;const d=t.m.d;if(v){t.sv=d.slice(t.i0,t.i1);for(let k=t.i0;k<t.i1;k+=12){d[k]=t.sv[0];d[k+1]=t.sv[1];d[k+2]=t.sv[2]}}else{for(let k=t.i0;k<t.i1;k++)d[k]=t.sv[k-t.i0];t.sv=null}
+ gl.bindBuffer(gl.ARRAY_BUFFER,(t.m===M?bM:bCYB).b);gl.bufferSubData(gl.ARRAY_BUFFER,t.i0*4,new Float32Array(d.slice(t.i0,t.i1)))}
+function refresh(){ED.d.length=0;ED.tg.length=0;const T0=TAGI;for(const t of TUBI){const v=!!t.e||t===sel;hide(t,v);if(!v)continue;const c=cur(t),col=t===sel?BLU:t.c;TAGI=t.tag;
+  ED.sweep(axis(t,c),c.r,col,t.s,10,t.cap)}TAGI=T0;bED.up();dirty=true;seen=null}
+const scr=p=>{const c=CAM,d=sub(p,c.eye),z=dot(d,c.F),r=cv.getBoundingClientRect();return[r.left+r.width/2*(1+dot(d,c.Rv)/(z*c.t*c.asp)),r.top+r.height/2*(1-dot(d,c.Uv)/(z*c.t)),z]};
+// tubo sotto il dito: fra quelli vicini sullo schermo, il primo non coperto da altri pezzi
+function pick(x,y){const L=[],H=cv.getBoundingClientRect().height;for(const t of TUBI){const c=cur(t),q=axis(t,c).map(p=>[p,scr(p)]);let b=null;
+  for(let i=0;i<q.length-1;i++){const[A,a]=q[i],[Z,z]=q[i+1];if(a[2]<60||z[2]<60)continue;const ux=z[0]-a[0],uy=z[1]-a[1],f=Math.max(0,Math.min(1,((x-a[0])*ux+(y-a[1])*uy)/(ux*ux+uy*uy||1))),d=Math.hypot(a[0]+ux*f-x,a[1]+uy*f-y);if(!b||d<b.d)b={d,w:[0,1,2].map(j=>A[j]+(Z[j]-A[j])*f)}}
+  if(!b)continue;const s=scr(b.w),e=Math.max(0,b.d-c.r/s[2]/CAM.t*H/2);if(e<9)L.push({t,e,s,r:c.r})}
+ L.sort((a,b)=>a.e-b.e||a.s[2]-b.s[2]);
+ for(const k of L.slice(0,6)){const h=window.HIT875(k.s[0],k.s[1]);if(!h||dot(sub(h.p,CAM.eye),CAM.F)>k.s[2]-k.r*1.3-3)return k.t}return null}
+const nome=t=>'Tubo '+t.n+' · '+TN[t.tag].split(': ')[0].slice(0,90).replace(/\s*\([^)]*$/,''),lato=t=>{const z=t.o.p.reduce((s,p)=>s+p[2],0)/t.o.p.length;return Math.abs(z)<15?'centro':z>0?'lato sinistro':'lato destro'};
+function ui(){const n=TUBI.filter(t=>t.e).length;B.textContent='✏️ Modifica'+(n?' ('+n+')':'');B.classList.toggle('on',on);P.style.display=on?'block':'none';S.style.display=on&&sel?'block':'none';$('ed_t').style.display=sel?'':'none';
+ $('ed_n').textContent=sel?nome(sel):'Tocca un tubo';const c=sel&&cur(sel);
+ $('ed_i').textContent=(sel?lato(sel)+' · raggio '+r1(c.r)+' · punto '+(pi+1)+' di '+c.p.length+': x '+r1(c.p[pi][0])+' y '+r1(c.p[pi][1])+' z '+r1(c.p[pi][2])+'. Trascina le palline; le frecce spostano di 1 mm.':'Diventa blu e compaiono i suoi punti.')+(old.length?' '+old.length+' modifiche vecchie non applicate: quel tubo nel modello è cambiato.':'')+(msg?' '+msg:'');msg='';
+ $('ed_a').textContent='Segue: '+AMPN[amp];$('ed_u').disabled=!undo.length;$('ed_c').disabled=!n;$('ed_z').disabled=!n&&!old.length;if(sel){$('ed_d').disabled=pi==0||pi==c.p.length-1;$('ed_r').disabled=!sel.e}}
+function store(){try{const a=TUBI.filter(t=>t.e).map(t=>({id:t.id,...t.e})).concat(old);a.length?localStorage.setItem(KEY,JSON.stringify(a)):localStorage.removeItem(KEY)}catch(e){}}
+const dup=c=>({p:cp(c.p),u:c.u.slice(),x:c.x.slice(),r:c.r}),snap=()=>{undo.push([[sel,sel.e&&dup(sel.e)]]);if(undo.length>200)undo.shift()},edit=()=>sel.e||(sel.e=dup(sel.o)),done=()=>{refresh();store();$('ed_x').style.display='none';ui()};
+// sposta il punto pi di v; i vicini lo seguono in proporzione alla distanza lungo il tubo
+function move(base,v){const e=edit(),A=AMP[amp],s=[0];for(let i=1;i<base.length;i++)s.push(s[i-1]+dist(base[i],base[i-1]));
+ e.p=base.map((p,i)=>{const d=Math.abs(s[i]-s[pi]),k=i==pi||A>1e8?1:d<A?.5*(1+Math.cos(Math.PI*d/A)):0;return[p[0]+v[0]*k,p[1]+v[1]*k,p[2]+v[2]*k]})}
+// palline
+function dots(){if(!on||!sel||!CAM)return;const q=cur(sel).p;while(S.childNodes.length<q.length){const c=document.createElementNS(NS,'circle'),i=S.childNodes.length;c.onpointerdown=e=>grab(e,i,c);c.onpointermove=slide;c.onpointerup=c.onpointercancel=drop;c.onwheel=e=>cv.onwheel(e);c.oncontextmenu=e=>e.preventDefault();S.appendChild(c)}
+ const sh=[];[...S.childNodes].forEach((c,i)=>{let v=i<q.length;if(v){const s=scr(q[i]);v=s[2]>60&&(drag||i==pi||i==0||i==q.length-1||sh.every(o=>Math.hypot(o[0]-s[0],o[1]-s[1])>16));if(v){sh.push(s);c.setAttribute('cx',s[0]);c.setAttribute('cy',s[1])}}c.setAttribute('r',i==pi?9:7);c.setAttribute('class',i==pi?'s':'');c.style.display=v?'':'none'})}
+function grab(e,i,c){if(drag||e.button)return;e.preventDefault();c.setPointerCapture(e.pointerId);pi=i;const b=cp(cur(sel).p);drag={id:e.pointerId,x:e.clientX,y:e.clientY,b,k:2*scr(b[i])[2]*CAM.t/cv.clientHeight,go:false};dots();ui()}
+function slide(e){if(!drag||e.pointerId!=drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.go){if(Math.hypot(dx,dy)<3)return;drag.go=true;snap()}
+ move(drag.b,[0,1,2].map(j=>(CAM.Rv[j]*dx-CAM.Uv[j]*dy)*drag.k));refresh();ui()}
+function drop(e){if(!drag||e.pointerId!=drag.id)return;const g=drag.go;drag=null;if(g)done();seen=null}
+function select(t,x,y){sel=t;pi=0;if(t){let b=1e9;cur(t).p.forEach((p,i)=>{const s=scr(p),d=Math.hypot(s[0]-x,s[1]-y);if(d<b){b=d;pi=i}})}refresh();ui()}
+const bad=()=>document.body.classList.contains('rot')||exT>0||ex>.01;
+function set(v){if(v&&bad()){alert('Per modificare i tubi chiudi prima "Grande" o la vista esplosa.');return}on=v;sel=null;drag=null;if(v&&$('pkb').classList.contains('on'))$('pkb').click();refresh();ui();if(on)requestAnimationFrame(tick)}
+function tick(){if(!on)return;if(bad()){set(false);return}if(CAM!==seen){seen=CAM;dots()}requestAnimationFrame(tick)}
+B.onclick=()=>set(!on);$('pkb').addEventListener('click',()=>{if(on&&$('pkb').classList.contains('on'))set(false)});
+cv.addEventListener('pointerdown',e=>{d0=e.button==0&&pts.size<2?[e.clientX,e.clientY]:null});
+cv.addEventListener('pointerup',e=>{if(!on||!d0||Math.hypot(e.clientX-d0[0],e.clientY-d0[1])>6)return;d0=null;const t=pick(e.clientX,e.clientY);if(!t)msg='Qui non c\'è un tubo modificabile.';select(t,e.clientX,e.clientY)});
+$('ed_n').onclick=()=>P.classList.toggle('min');
+$('ed_a').onclick=()=>{amp=(amp+1)%AMP.length;ui()};
+P.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const[a,g]=b.dataset.m.split(',').map(Number),v=[0,0,0],q=cp(cur(sel).p);v[a]=g*(a==2&&q[pi][2]<0?-1:1);snap();move(q,v);done()});
+$('ed_p').onclick=()=>{snap();const e=edit(),q=e.p,i=Math.min(pi,q.length-2),a=e.u[i],b=e.u[i+1],u=(a+b)/2,soft=sel.kind=='c',D=q.map((p,j)=>sub(p,orig(sel,e.u[j])));
+ q.splice(i+1,0,e.x.some(x=>x>a&&x<b)?(soft?cr(q,i,.5):mix(q[i],q[i+1],.5)):add(orig(sel,u),soft?cr(D,i,.5):mix(D[i],D[i+1],.5)));e.u.splice(i+1,0,u);e.x=e.x.filter(x=>x!=u);pi=i+1;done()};
+$('ed_d').onclick=()=>{snap();const e=edit(),i=pi,u=e.u[i];if(i>0&&i<e.p.length-1){if(sel.u.includes(u))e.x.push(u);e.p.splice(i,1);e.u.splice(i,1)}pi=Math.min(pi,e.p.length-1);done()};
+const rag=k=>{snap();const e=edit();e.r=Math.max(.8,r1(e.r+k));done()};$('ed_s').onclick=()=>rag(-.2);$('ed_g').onclick=()=>rag(.2);
+$('ed_r').onclick=()=>{snap();sel.e=null;pi=Math.min(pi,sel.o.p.length-1);done()};
+$('ed_u').onclick=()=>{const u=undo.pop();if(!u)return;for(const[t,e]of u)t.e=e;if(sel)pi=Math.min(pi,cur(sel).p.length-1);done()};
+$('ed_z').onclick=()=>{if(!confirm('Tolgo tutte le modifiche ai tubi?'))return;const m=TUBI.filter(t=>t.e);if(m.length)undo.push(m.map(t=>[t,t.e]));m.forEach(t=>t.e=null);old=[];if(sel)pi=Math.min(pi,sel.o.p.length-1);done()};
+// asse finale con i soli punti necessari (scarto massimo 0,3 mm)
+const rdp=q=>{if(q.length<3)return q;const a=q[0],b=q[q.length-1],d=sub(b,a),L=dot(d,d)||1;let m=0,w=0;q.forEach((p,i)=>{const f=Math.max(0,Math.min(1,dot(sub(p,a),d)/L)),e=dist(p,mix(a,b,f));if(e>m){m=e;w=i}});return m<.3?[a,b]:rdp(q.slice(0,w+1)).slice(0,-1).concat(rdp(q.slice(w)))};
+const testo=()=>'MODIFICHE TUBI FS 875.110 (coordinate MONDO in mm; x negativo = davanti, z positivo = sinistra)\n'+TUBI.filter(t=>t.e).map(t=>{const l=q=>q.map(p=>'('+p.map(r1).join(', ')+')').join(' ');return'\n'+nome(t)+'\n'+lato(t)+' · '+(t.kind=='c'?'curva morbida':'spezzata')+' · id '+t.id+' · raggio '+r1(t.o.r)+(t.e.r!=t.o.r?' -> '+r1(t.e.r):'')+(t.e.x.length?' · tolti '+t.e.x.length+' punti':'')+'\npunti spostati:\n'+(t.e.p.map((p,i)=>{const o=t.o.u.indexOf(t.e.u[i]),a=o<0?null:t.o.p[o];return a&&dist(a,p)<.05?'':' '+(a?l([a]):'nuovo')+' -> '+l([p])+'\n'}).join('')||' nessuno\n')+'asse finale: '+l(rdp(axis(t,t.e)))}).join('\n');
+$('ed_c').onclick=async()=>{const s=testo(),x=$('ed_x');x.value=s;try{await navigator.clipboard.writeText(s);msg='Copiato: incolla in chat.'}catch(e){x.style.display='block';x.select();msg='Copia il testo qui sotto e incollalo in chat.'}ui()};
+try{for(const a of JSON.parse(localStorage.getItem(KEY)||'[]')){const t=TUBI.find(t=>t.id==a.id);if(t&&a.u&&a.x)t.e={p:a.p,u:a.u,x:a.x,r:a.r};else old.push(a)}}catch(e){}
+if(TUBI.some(t=>t.e))refresh();ui();
 })();
 </script>
 </body>
