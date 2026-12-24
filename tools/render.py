@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 P=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','index.html'))
 out=sys.argv[1]; yaw,pit,zoom,X,Y=map(float,sys.argv[2:7])
 with sync_playwright() as p:
-    b=p.chromium.launch(args=["--use-gl=swiftshader","--enable-unsafe-swiftshader"])
+    b=p.chromium.launch(args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
     g=b.new_page(viewport={'width':1117,'height':919})
     g.goto('file://'+P); g.wait_for_timeout(2500)
     g.evaluate(f"yaw={yaw};pit={pit};zoom={zoom};pan=[{X}*Math.cos({yaw}),{Y-430}];dirty=true")

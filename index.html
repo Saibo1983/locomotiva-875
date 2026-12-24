@@ -43,7 +43,7 @@ nav .g:first-child{margin-top:0}
 </style>
 </head>
 <body>
-<header><h1>FS 875.110</h1><p>Locotender 1C · trascina per ruotare, pizzica per zoom</p></header>
+<header><h1>FS 875.110</h1><p>Locotender 1C · trascina per ruotare, pizzica per zoom, tasto destro o due dita per spostare</p></header>
 <div id="leg"><h2 id="legh">Come funziona</h2>
 <p><i style="background:#ff7a1a"></i><span><b>Fuoco e gas caldi</b>: dal focolaio passano nei tubi bollitori e scaldano l'acqua.</span></p>
 <p><i style="background:#3a86f0"></i><span><b>Acqua</b>: bolle intorno al focolaio e ai tubi.</span></p>
@@ -473,8 +473,8 @@ TAGI=TGN("due valvole esagonali in basso da cui partono i tubi, due piastrine qu
    Bw=(x,y0,y1,za,zb,w)=>{const A=inv2(x,(y0+y1)/2,(za+zb)/2);M.box(A[0]-w,A[0]+w,A[1]-(y1-y0)/2,A[1]+(y1-y0)/2,Math.min(s*(A[2]-(zb-za)/2),s*(A[2]+(zb-za)/2)),Math.max(s*(A[2]-(zb-za)/2),s*(A[2]+(zb-za)/2)),C.dk,.6)},
    ZR=zr(xw);
    // leva: il perno e' nel foro tondo in alto sulla cassetta; da li' la leva scende dritta (in vista laterale verticale) fino alla forcella
-   M.cyl([x0,708,zs(101.6)],[x0,708,zs(104.5)],2.4,2.4,C.steel,.8,10);{const A=inv2(...P);M.ball([A[0],A[1],s*(A[2]+3)],3.4,C.dk,.7)}
-   Lw([xw,P[1],P[2]+3],[xw,YW+9,ZR],2.6);
+   M.cyl([x0,708,zs(101.6)],[x0,708,zs(110.5)],2.4,2.4,C.steel,.8,10);{const A=inv2(...P);M.ball([A[0],A[1],s*(A[2]+9)],3.4,C.dk,.7)}
+   Lw([xw,P[1],P[2]+9],[xw,YW+9,ZR+4.9],2.6); // scostata in fuori (+6 in alto, +4.9 in basso, sulla piastrina esterna) per lasciar passare il tubo orizzontale
    // forcella modesta: due piastrine ai lati dell'occhio dell'asta, perno con testa
    Bw(xw,YW+7,YW+11,ZR-4.9,ZR+4.9,3);for(const k of[-1,1])Bw(xw,YW-6,YW+9,ZR+k*2.9,ZR+k*4.9,2.5);
    {const A=inv2(xw,YW,ZR-5.6),B=inv2(xw,YW,ZR+5.6),H=inv2(xw,YW,ZR+6.6),G=inv2(xw,YW,ZR+4.9);M.cyl([A[0],A[1],s*A[2]],[B[0],B[1],s*B[2]],1.1,1.1,C.steel,.8,8);M.cyl([G[0],G[1],s*G[2]],[H[0],H[1],s*H[2]],2.1,2.1,C.steel,.8,8)}
@@ -495,11 +495,11 @@ TAGI=TGN("tubo lungo il fianco destro della caldaia dalla cabina al corpo ottona
 {const inv=(x,y,z)=>{let p=[x,y,z];for(let i=0;i<40;i++){const q=warp(p);p=[p[0]+x-q[0],p[1]+y-q[1],p[2]+z-q[2]]}return p},s=-1,XF=-719,OFF=5.4,
   // z mondo del fasciame (caldaia R114, camera a fumo R121 in coordinate mesh, con raccordo tra x -520 e -545) a quota y
   zS=(x,y)=>{const Rw=x>-520?114:x<-545?121:114+7*(-520-x)/25;let lo=60,hi=160;for(let i=0;i<40;i++){const m=(lo+hi)/2,p=inv(x,y,m);Math.hypot(p[1]-BY,p[2])<Rw?lo=m:hi=m}return lo},
-  xc=warp([-227,672,107])[0],hump=x=>{const d=Math.abs(x-xc);return d>60?0:.5*(1+Math.cos(Math.PI*d/60))},
+  xc=warp([-227,672,107])[0],hump=x=>Math.max(0,Math.min(1,(110-Math.abs(x-xc))/60)),
   // attorno al duomo del vapore (cilindro r 96 centrato a x mesh 100) il tubo sporge ancora di 8 mm per non attraversarlo
-  // tracciato disegnato dall'utente (rosso): poco sopra il corrimano nero (y mondo 669), leggermente in discesa verso la camera a fumo; in corrispondenza dei tubi della sabbia sporge dal fasciame (+10 mm) per scavalcarli; davanti scende al rubinetto
-  Y=x=>688-11*Math.min(1,(440-x)/718),hump2=x=>{const d=Math.abs(x-154);return d<45?1:d>75?0:.5*(1+Math.cos(Math.PI*(d-45)/30))},P=(x,y,x2=x)=>inv(x,y,zS(x,y)+OFF+10*hump(x2)+8*hump2(x2)),
-  xs=[440,360,280,229,199,169,154,139,109,79,40,-40,xc+55,xc+28,xc,xc-28,xc-55,-340,-420,-500,-580,-650,-705],
+  // tracciato disegnato dall'utente (rosso): poco sopra il corrimano nero (y mondo 669), leggermente in discesa verso la camera a fumo; in corrispondenza dei tubi della sabbia sporge dal fasciame (+19 mm) e passa ALL'ESTERNO, sopra di essi, con tratto dritto e due rampe (foto modellino_06); la leva della sabbia gli passa davanti; davanti scende al rubinetto
+  Y=x=>688-11*Math.min(1,(440-x)/718),hump2=x=>{const d=Math.abs(x-154);return d<45?1:d>75?0:.5*(1+Math.cos(Math.PI*(d-45)/30))},P=(x,y,x2=x)=>inv(x,y,zS(x,y)+OFF+19*hump(x2)+8*hump2(x2)),
+  xs=[440,360,280,229,199,169,154,139,109,79,40,-40,xc+137,xc+110,xc+82,xc+50,xc+25,xc,xc-25,xc-50,xc-82,xc-110,xc-137,-420,-500,-580,-650,-705],
   pts=xs.map(x=>P(x,Y(x)));
  // da x -278 il tubo e' dritto a quota 677 (utente); in fondo curva dolce ad angolo retto verso il basso (raggio 14), poi scende lungo la fascia fino al rubinetto in x -719 y 634 z 119 (utente)
  {const zb=y=>Math.sqrt(125.9*125.9-(y-609)*(y-609));for(const t of[30,60,90]){const a=t*Math.PI/180,x=-705-14*Math.sin(a),y=663+14*Math.cos(a);pts.push(inv(x,y,t<90?Math.max(zb(y),zS(x,y)+OFF):zb(y)))}
@@ -2136,7 +2136,7 @@ TAGI=TGN("distanza tale che la sagoma entri nello schermo anche in verticale");
  if(cab)dist=1500*zoom;
  if(bunk)dist=Math.max(260/(t*asp),270/t)*zoom;
  const tg=add(add(cab?[560,600,0]:bunk?[885,470,0]:[0,430,0],mul(Rv,pan[0])),mul(Uv,pan[1])),eye=sub(tg,mul(F,dist));
- CAM={eye,F,Rv,Uv,t,asp};const nr=60,fr=dist+4000,f=1/t,dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ CAM={eye,F,Rv,Uv,t,asp,dist};const nr=60,fr=dist+4000,f=1/t,dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
  const V=[Rv[0],Uv[0],-F[0],0, Rv[1],Uv[1],-F[1],0, Rv[2],Uv[2],-F[2],0, -dot(Rv,eye),-dot(Uv,eye),dot(F,eye),1];
  const Pm=[f/asp,0,0,0, 0,f,0,0, 0,0,(fr+nr)/(nr-fr),-1, 0,0,2*fr*nr/(nr-fr),0];
  const VP=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=Pm[k*4+r]*V[c*4+k];VP[c*4+r]=s}
@@ -2198,13 +2198,17 @@ function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;
  if(hatchT!==hatchA){const d=Math.sign(hatchT-hatchA)*dt*1.4;hatchA=Math.abs(hatchT-hatchA)<Math.abs(d)?hatchT:hatchA+d;hatch(hatchA);bHT.up();dirty=true}
  if(dirty){dirty=false;render()}requestAnimationFrame(loop)}
 const pts=new Map();let pd=0,pm=null;
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);pd=0;pm=null};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);pd=0;pm=null;
+ if(pts.size==2){const [a,b]=[...pts.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1]);pm=[(a[0]+b[0])/2,(a[1]+b[1])/2]}};
 cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);pd=0;pm=null};
 cv.onpointermove=e=>{const q=pts.get(e.pointerId);if(!q)return;let dx=e.clientX-q[0],dy=e.clientY-q[1];const rot=document.body.classList.contains('rot');if(rot)[dx,dy]=[dy,-dx];pts.set(e.pointerId,[e.clientX,e.clientY]);
- if(pts.size==1){if(e.shiftKey){pan[0]-=dx*2.5*zoom;pan[1]+=dy*2.5*zoom}else{yaw-=dx*.008;pit=Math.max(-.35,Math.min(1.55,pit+dy*.008))}}
+ const k=2*CAM.dist*CAM.t/cv.clientHeight; // pan 1:1: mm del modello per pixel, alla distanza del punto inquadrato
+ if(pts.size==1){if(e.shiftKey||e.buttons&6){pan[0]-=dx*k;pan[1]+=dy*k}else{yaw-=dx*.008;pit=Math.max(-.35,Math.min(1.55,pit+dy*.008))}}
  else{const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
-  if(pd){zoom=Math.max(.15,Math.min(2.5,zoom*pd/d));let mx=m[0]-pm[0],my=m[1]-pm[1];if(document.body.classList.contains('rot'))[mx,my]=[my,-mx];pan[0]-=mx*3*zoom;pan[1]+=my*3*zoom}pd=d;pm=m}
+  if(pd){zoom=Math.max(.15,Math.min(2.5,zoom*pd/d));let mx=m[0]-pm[0],my=m[1]-pm[1];if(document.body.classList.contains('rot'))[mx,my]=[my,-mx];pan[0]-=mx*k;pan[1]+=my*k}pd=d;pm=m}
  dirty=true};
+cv.oncontextmenu=e=>e.preventDefault(); // tasto destro = sposta
+cv.onmousedown=e=>{if(e.button==1)e.preventDefault()}; // rotella premuta = sposta, senza scorrimento automatico
 cv.onwheel=e=>{e.preventDefault();zoom=Math.max(.15,Math.min(2.5,zoom*Math.exp(e.deltaY*.001)));dirty=true};
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{setCab(false);[yaw,pit]=b.dataset.v.split(',').map(Number);zoom=1;pan=[0,0];dirty=true});
 // fischio FS VERO: registrazione pulita di un fischio a vapore FS in deposito (video "fischio", 4,3 s senza voci sotto),
