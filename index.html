@@ -1127,10 +1127,12 @@ TAGI=TGN("fondi: flangia Ø538, gradino Ø410, calotta, 12 bulloni su Ø465, boc
 TAGI=TGN("rubinetti di spurgo e piastra inferiore");
  for(const sx of[-1,1]){const x=sx*(BW-55);cy([x,-232,0],[x,-300,0],24,CB,.7,10);cy([x,-300,0],[x,-345,0],15,C.brass,.9,8);cy([x-35,-322,0],[x+35,-322,0],8,C.brass,.9,8)}
  bx(-BW-30,BW+30,-262,-218,-170,170,CD,.55);
- // guide dello stantuffo (due barre) e supporto
-TAGI=TGN("guide dello stantuffo (due barre) e supporto");
- for(const y of[Yc+30,Yc-36])CYB.box(Xc+135,-140,y,y+4,...[Zc(-8*0)-8,Zc(0)+8].sort((p,q)=>p-q),C.steel,.85);
- CYB.box(-152,-136,Yc-42,Yc+36,Zc(0)-10,Zc(0)+10,C.dk,.7);CYB.box(Xc+135,Xc+139,Yc-40,Yc+34,Zc(0)-10,Zc(0)+10,C.dk,.7);
+ // guida unica dello stantuffo, sopra l'asse, e suoi supporti
+TAGI=TGN("guida unica dello stantuffo sopra l'asse (Dis. 51050 e 510452) e suoi supporti");
+ // UNA sola guida, sopra l'asse (Dis. 51050 sez. AB e Dis. 510452): faccia inferiore 103 mm e superiore 171 mm sopra l'asse dello stantuffo;
+ // parte dal coperchio posteriore del cilindro (prima due barre, la prima solo da Xc+135). Larghezza tenuta a 16 unita' per lo spazio fra telaio e biella
+ CYB.box(Xc+89,-140,Yc+103*k,Yc+171*k,...[Zc(0)-8,Zc(0)+8].sort((p,q)=>p-q),C.steel,.85);
+ CYB.box(-152,-136,Yc+18,Yc+44,...[Zc(0)-10,Zc(0)+10].sort((p,q)=>p-q),C.dk,.7);CYB.box(Xc+89,Xc+93,Yc+18,Yc+44,...[Zc(0)-10,Zc(0)+10].sort((p,q)=>p-q),C.dk,.7);
  // stelo del pistone (Ø65): dal pistone alla crociera
 TAGI=TGN("stelo del pistone (Ø65): dal pistone alla crociera");
  CYB.cyl([Xc,Yc,Zc(0)],[-140,Yc,Zc(0)],7.2,7.2,C.steel,.8,12);
@@ -1673,13 +1675,22 @@ function motion(th){DYNR.d.length=0;DYNL.d.length=0;XR.d.length=0;
   pz(p[1],22,186,200);DYN.cyl([p[1][0],p[1][1],Z(196)],[p[1][0],p[1][1],Z(208)],11,9,dk,.8,6);
   // asta dello stantuffo, testa a croce e pattini
   rod([-386,CY],ch,5,Z(180),C.steel);
-  DYN.prism([[ch[0]-26,CY-20],[ch[0]+14,CY-20],[ch[0]+26,CY],[ch[0]+14,CY+20],[ch[0]-26,CY+20]],Math.min(Z(170),Z(190)),Math.max(Z(170),Z(190)),dk,.8);
-  for(const y of[CY+18,CY-32])DYN.box(ch[0]-32,ch[0]+28,y,y+12,Math.min(Z(172),Z(188)),Math.max(Z(172),Z(188)),sc,.8);pz(ch,9,190,200);
-  {const z0=Math.min(Z(168),Z(192)),z1=Math.max(Z(168),Z(192));
-   DYN.box(ch[0]-8,ch[0]+12,CY+20,CY+27,z0+4,z1-4,dk,.8);DYN.box(ch[0]-4,ch[0]+6,CY+27,CY+34,Math.min(Z(176),Z(184)),Math.max(Z(176),Z(184)),[.72,.56,.25],.8);
-   DYN.box(ch[0]-32,ch[0]-26,CY-32,CY+30,z0,z1,dk,.8);
-   DYN.box(ch[0]-24,ch[0]-12,CY-6,CY+6,Math.min(Z(176),Z(184))-1,Math.max(Z(176),Z(184))+1,[.3,.3,.32],.7);
-   for(const y of[CY+24,CY-26])DYN.box(ch[0]-30,ch[0]+26,y,y+3,z0-1,z1+1,[.55,.55,.58],.85)}
+  // TESTA A CROCE (Dis. 51050): appesa sotto la guida unica. Quote in mm x 0,2232: guida fra +103 e +171 sopra l'asse, involucro del pattino
+  // che la abbraccia (labbri sotto la guida, cielo 15 mm sopra), corpo fino a 70 mm sotto l'asse con il perno Ø80, mozzo Ø140 dello stelo con chiavetta,
+  // oliatore sul pattino. Dietro il perno 170 mm come nel disegno; davanti accorciata a 116 mm (disegno 200) perche' nel modello, al punto morto
+  // anteriore, il perno e' piu' vicino al premistoppa che nella macchina vera. Larghezza (z) ridotta per lo spazio del modello.
+  {const cx=ch[0],K=.2232,zl=(a,b)=>[Math.min(Z(a),Z(b)),Math.max(Z(a),Z(b))],xf=cx-26,xr=cx+170*K,yb=CY+103*K,yt=CY+171*K;
+   // involucro del pattino: cielo, due guance e due labbri sotto la guida
+   DYN.box(xf,xr,yt,yt+15*K,...zl(175,195),dk,.8);
+   for(const [a,b] of[[175,177],[193,195]])DYN.box(xf,xr,yb-20*K,yt,...zl(a,b),dk,.8);
+   for(const [a,b] of[[175,179.5],[190.5,195]])DYN.box(xf,xr,yb-20*K,yb,...zl(a,b),dk,.8);
+   // oliatore sul cielo del pattino, verso il dietro (Dis. 510452)
+   DYN.box(cx+18,cx+32,yt+15*K,yt+15*K+6,...zl(180,190),dk,.8);DYN.cyl([cx+25,yt+15*K+6,Z(185)],[cx+25,yt+15*K+9,Z(185)],2.6,2.6,C.brass,BR,10);
+   // corpo: dal pattino scende fino a 70 mm sotto l'asse, raccordato dietro
+   DYN.prism([[xf,yb-20*K],[xr,yb-20*K],[xr,CY+4],[cx+22,CY-70*K],[cx-14,CY-70*K],[xf,CY-8]],...zl(171,189),dk,.8);
+   // mozzo dello stelo Ø140 con la chiavetta di traverso
+   DYN.cyl([cx-12,CY,Z(180)],[xf,CY,Z(180)],70*K,70*K,dk,.8,20);DYN.box(cx-21,cx-17,CY-18,CY+18,...zl(178,182),[.3,.3,.32],.7);
+   pz(ch,9,190,200);DYN.cyl([cx,CY,Z(171)],[cx,CY,Z(168)],10,10,C.dk,.8,6)}
   // distribuzione Walschaerts: quote dal disegno FS 510452 (mm; x avanti, y in alto, origine = asse della ruota motrice)
   {const g=GS[s>0?0:1],sa=Math.sin(a),ca=Math.cos(a),G=GD;
    const Mp=[-G.Rm*ca,G.Rm*sa],Rp=[G.rr*sa,G.rr*ca],Cx=Mp[0]+Math.sqrt(G.Lm*G.Lm-(Mp[1]-G.ya)**2),Cd=[Cx,G.ya],Pa=[Cx+G.pa[0],G.ya+G.pa[1]];
@@ -1737,7 +1748,9 @@ function motion(th){DYNR.d.length=0;DYNL.d.length=0;XR.d.length=0;
     DYN.box(x0-34,x0-24,y0-8,y0+8,...zl(184,212),f,.85);
     const re=m([kxEff(a,LV.Kt[0])+838,G.yv]);DYN.cyl([x0-34,y0,Z(209.1)],[re[0],re[1],Z(209.1)],4.8,4.8,f,.9,12);}
    // braccio che scende dalla testa a croce
-   rod(cdP,paP,5,Z(193),dk,.8);
+   // braccio della testa a croce (Dis. 51050): piastra che dal fondo del corpo, dietro il perno, scende rastremata fino all'occhio della biella di unione
+   {const za=Math.min(Z(190),Z(196)),zb=Math.max(Z(190),Z(196)),c0=cdP[0],y0=cdP[1]-8,dx=paP[0]-c0,dy=paP[1]-y0,ll=Math.hypot(dx,dy),nx=-dy/ll,ny=dx/ll;
+    DYN.prism([[c0+4,y0],[c0+30,y0],[paP[0]+nx*7,paP[1]+ny*7],[paP[0]-nx*7,paP[1]-ny*7]],za,zb,dk,.8);DYN.cyl([paP[0],paP[1],za],[paP[0],paP[1],zb],10,10,dk,.8,16)}
    if(s>0){const md=(a,b,z)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,Z(z)];Object.assign(PT,{"Biella d'eccentrico":md(eP,e1,210),"Glifo (colisse)":md(tP,dP,200),"Tassello del glifo":[dP[0],dP[1],Z(202)],"Asta del raggio":md(dP,krP,203),"Biella di sollevamento":md(ldP,luP,208),"Albero di rovesciamento":[sP[0],sP[1],Z(212)],"Leva di combinazione":md(pbP,ktP,199),"Biella di unione":md(paP,pbP,196),"Braccio della testa a croce":md(cdP,paP,193),"Forcella dell'asta valvola":[ktP[0]-30,ktP[1],Z(199)],"Asta della valvola":[ktP[0]-140,ktP[1],Z(185)],"Testa a croce":[ch[0],ch[1],Z(190)],"Biella motrice":md(ch,p[1],192),"Biella di accoppiamento":md(p[0],p[1],172),
     "Mensola a tromba":[...m([850,450]),Z(150)],"Piastra imbullonata":[...m([860,470]),Z(187)],"Cuscinetto albero di rovesciamento":[...m([845,770]),Z(195)],"Trave rastremata":[...m([1900,215]),Z(189)],"Guida asta del raggio":[...m([1435,235]),Z(195)],"Guida asta della valvola":[...m([2370,450]),Z(185)],"Premistoppa":[...m([2527,408]),Z(185)]})}
    // piastra imbullonata al telaio che porta il perno del glifo, sostegno dell'albero e guida dell'asta del raggio
