@@ -311,7 +311,15 @@ TAGI=TGN("targa Breda curva, aderente al cilindro del duomo (raggio 87), ritagli
 // coperchio di carico della sabbiera (Dis. 528491): disco rialzato sulla calotta con due occhielli a cerniera e a gancio, da dove si versa la sabbia
 TAGI=TGN("coperchio di carico della sabbiera (Dis. 528491): disco rialzato sulla calotta con due occhielli a cerniera e a gancio, da dove si");
 M.cyl([-227,803,0],[-227,810,0],32,30,C.blk,.6,28);M.cyl([-227,810,0],[-227,812,0],30,30,C.dk,.7,28);
-for(const z of[-30,30]){M.cyl([-227,810,z],[-227,818,z],3,3,C.blk,.6,8);M.tube([[-227,818,z],[-227,823,z+(z>0?4:-4)],[-227,818,z+(z>0?8:-8)]],1.6,C.blk,.7)}
+// cerniera e gancio di chiusura davanti e dietro (in senso di marcia), non ai lati: correzione dell'utente (rotazione di 90 gradi)
+// davanti: anello di chiusura su gambo corto (Dis. 528491, vista di fianco: cerchio chiuso sul bordo del coperchio); anello nel piano x-y,
+// come nel disegno. Diametro STIMATO (~8 mm modello). Ci si aggancia la prolunga a gancio con impugnatura ad anello (foto viste dall'utente)
+{const x=-259,c=[x-4,818,0],r=3.4,q=[];M.cyl([x+1,810,0],[x-1,814.5,0],2.2,2,C.blk,.6,8);
+ for(let i=0;i<=16;i++){const a=i*Math.PI/8;q.push([c[0]+r*Math.cos(a),c[1]+r*Math.sin(a),0])}M.tube(q,1.2,C.blk,.7)}
+// dietro (verso la cabina): cerniera fatta di due elementi affiancati, come nella foto dell'utente; ognuno ha la bandella sul coperchio,
+// l'orecchio sul bordo e il perno comune lungo z. Misure STIMATE (la foto e' piccola).
+for(const z0 of[-13,5]){const z1=z0+8;M.box(-214,-198,812,814,z0,z1,C.blk,.6);M.box(-198,-193,804,815,z0,z1,C.blk,.6);M.cyl([-196,815,z0],[-196,815,z1],2.6,2.6,C.blk,.6,10)}
+M.cyl([-196,815,-15],[-196,815,15],1.2,1.2,C.steel,.8,8);
 for(const s of[-1,1]){M.prism([[-252,664],[-202,664],[-219,752],[-235,752]],s*54,s*66,C.gray,.6);
 }
 // ---- ottoni e tubazioni (da foto laterale, foto dall'alto e disegni Roco) ----
@@ -336,27 +344,47 @@ function cock(p,r){union(p,0,r);M.cyl(p,along(p,1,r*2.2),r*.45,r*.45,C.brass,BR,
 TAGI=TGN("sostegno del mancorrente con pomello");
 function post(x,y0,y1,z,c=C.blk){M.cyl([x,y0,z],[x,y1,z],5,3.6,c,.7,10);M.cyl([x,y0,z],[x,y0+6,z],8,8,c,.7,10);M.ball([x,y1,z],7,c,.8)}
 
+// dado a sei facce vere, in coordinate MONDO (cyl in qualita' alta aumenta i lati), con smussi alle due estremita'
+function hexN(A,Q,r,B=C.brass){const w=norm(sub(Q,A)),L=Math.hypot(...sub(Q,A)),u=Math.abs(w[1])>.9?[1,0,0]:[0,1,0],v=cross(w,u),R=(d,q)=>[0,1,2,3,4,5].map(i=>{const t=i*Math.PI/3+.35;return add(add(A,mul(w,d)),add(mul(u,q*Math.cos(t)),mul(v,q*Math.sin(t))))}),
+ G=[R(0,r*.86),R(r*.16,r),R(L-r*.16,r),R(L,r*.86)];
+ for(let k=0;k<3;k++)for(let i=0;i<6;i++){const j=(i+1)%6;CYB.quad(G[k][i],G[k][j],G[k+1][j],G[k+1][i],B,BR)}
+ for(let i=0;i<6;i++){const j=(i+1)%6;CYB.tri(A,G[0][j],G[0][i],B,BR);CYB.tri(Q,G[3][i],G[3][j],B,BR)}}
 // cupolino a campana che porta il gruppo del fischio
 TAGI=TGN("cupolino a campana che porta il gruppo del fischio");
 M.lathe(348,0,[[70,655],[58,678],[49,690],[45,702],[44,738],[42,750],[36,759],[26,766],[13,770],[2,771]],C.blk,.72);
 M.cyl([348,696,0],[348,702,0],48,48,C.dk,.8,36);
 // gruppo davanti alla cabina, dalle due foto laterali del modellino:
 TAGI=TGN("gruppo davanti alla cabina, dalle due foto laterali del modellino:");
-// fischio su stelo alto, leva piatta, due colonnette nere con sole testine in ottone, rubinetti alla base
-TAGI=TGN("fischio su stelo alto, leva piatta, due colonnette nere con sole testine in ottone, rubinetti alla base");
+// due colonnette nere con sole testine in ottone, rubinetti alla base
+TAGI=TGN("due colonnette nere con sole testine in ottone, rubinetti alla base");
 {const col=(x,z,y0,y1,r,c=C.blk,sh=.7,n=16)=>M.cyl([x,y0,z],[x,y1,z],r,r,c,sh,n),
   cone=(x,z,y0,y1,r0,r1,c=C.brass)=>M.cyl([x,y0,z],[x,y1,z],r0,r1,c,BR,20);
- // FISCHIO (Dis. 528491, vista laterale e vista frontale ingrandite): corpo valvola tondo con cilindro stretto e campana, in alto sul lato destro (z -97),
-TAGI=TGN("FISCHIO (Dis. 528491, vista laterale e vista frontale ingrandite): corpo valvola tondo con cilindro stretto e campana, in alto sul");
- // in asse con la parete anteriore della cabina; dal basso pende la leva di tiro con anello. Quota e lato: dalla vista frontale; posizione x: dalla laterale.
-TAGI=TGN("in asse con la parete anteriore della cabina; dal basso pende la leva di tiro con anello. Quota e lato: dalla vista frontale; posi");
- {const x=453,z=-97;
-  col(x,z,622,628,14,C.blk,.7,18);col(x,z,628,660,6.5,C.blk,.7,12);col(x,z,660,664,9.5,C.blk,.7,14);col(x,z,664,774,6.5,C.blk,.7,12);col(x,z,696,700,10,C.blk,.7,16);
-  M.cyl([x,774,z-12],[x,774,z+12],14,14,C.blk,.7,22);M.cyl([x,774,z+12],[x,774,z+15],9,9,C.dk,.8,16);M.cyl([x,774,z-15],[x,774,z-12],9,9,C.dk,.8,16);
-  col(x,z,787,792,8,C.dk,.8,14);col(x,z,792,806,5.2,C.brass,BR,14);col(x,z,806,810,7.5,C.brass,BR,14);
-  M.lathe(x,z,[[0,812],[6,812],[8.5,815],[9.5,822],[8,829],[4,833],[0,834]],C.brass,BR);M.ball([x,836,z],2.4,C.brass,BR);
-  // leva di tiro: asta che scende dalla valvola con anello in basso
-  M.tube([[x,760,z+14],[x,745,z+16],[x-8,732,z+16]],1.6,C.blk,.8);M.cyl([x-8,724,z+16],[x-8,724,z+19],4.5,4.5,C.blk,.7,14);M.cyl([x-8,724,z+16],[x-8,724,z+19],2.4,2.4,C.dk,.5,12)}
+ // FISCHIO a campana (Dis. 528491, vista frontale ingrandita; foto d'epoca 87561, 87516, 87528): davanti alla parete della cabina, lato destro, con la campana SOPRA il filo del tetto.
+ TAGI=TGN("fischio a vapore a campana, sulla mensola della parete anteriore della cabina (Dis. 528491, vista frontale)");
+ // Quote MONDO (mesh CYB): forma e altezze misurate sul disegno rispetto al filo del tetto (y 901), 0,201 mm per pixel del ritaglio; lunghezza della leva sul tetto dalle foto d'epoca;
+ // STIMATI: distanza dalla parete (x), forma della mensola di fianco, punto in cui il tirante entra nel tetto, colori.
+ {const X0=462.5,Z0=-97,B=C.brass,K=C.blk,V=(x,y,z=0)=>[x,y,Z0+z],cy=(a,b,r,q=r,c=B,sh=BR,n=18)=>CYB.cyl(V(...a),V(...b),r,q,c,sh,n),ax=(y0,y1,r,q=r,c=B,sh=BR,n=22)=>cy([X0,y0],[X0,y1],r,q,c,sh,n);
+  CYB.edit=false;
+  // campana con orlo e cupola, coppa con le due modanature, perno conico in mezzo alla fessura del vapore
+  CYB.lathe(X0,Z0,[[0,903.2],[11.9,903.2],[11.9,905],[11.5,905.6],[11.5,919],[10.9,922],[9.2,924.8],[6.5,926.8],[3.5,927.6],[.1,927.8]],B,BR);
+  ax(897,903.4,3.7,1.8);
+  CYB.lathe(X0,Z0,[[.1,887],[12.2,887],[12.6,888],[12.6,890.4],[12.1,891],[12.1,895.8],[11.4,897],[.1,897]],B,BR);
+  // collo con dado, corpo conico, flangia sulla mensola
+  hexN(V(X0,887.2),V(X0,880.2),4.7);ax(880.4,869,5,7);
+  // mensola: ripiano dalla parete (x 486,5) e piastra rastremata contro la parete
+  CYB.box(448.5,487,865,869,Z0-14,Z0+14,K,.6);
+  {const q=[[14,866],[14,860],[5,848],[-5,848],[-14,860],[-14,866]];for(const x of[484.2,487])for(let i=1;i<5;i++)CYB.tri(V(x,q[0][1],q[0][0]),V(x,q[i][1],q[i][0]),V(x,q[i+1][1],q[i+1][0]),K,.6);
+   for(let i=0;i<5;i++)CYB.quad(V(484.2,q[i][1],q[i][0]),V(484.2,q[i+1][1],q[i+1][0]),V(487,q[i+1][1],q[i+1][0]),V(487,q[i][1],q[i][0]),K,.6)}
+  // tubo del vapore sotto la mensola: codolo, dado e gomito che entra nella parete
+  ax(865.4,855,2.2,2.2,B,BR,14);hexN(V(X0,856),V(X0,850),4.5);
+  CYB.sweep(smooth([V(X0,851),V(X0,846.5),V(X0+2.6,841.8),V(X0+7.6,839.7),V(X0+15,839.7),V(487,839.7)],6),3.6,K,.7,14);cy([484.6,839.7],[487,839.7],6.2,6.2,K,.7);
+  // comando in alto: asta con dado, braccio di sostegno curvo su piastrina al bordo del tetto (verso l'esterno), astuccio della molla (verso l'interno)
+  hexN(V(X0,927.4),V(X0,932.6),3.8);ax(932,949.5,1.7,1.7,C.steel,.8,12);cy([X0,948,-2.6],[X0,948,8],1.3,1.3,K,.7,10);cy([X0,931,5.4],[X0,949.6,5.4],2.9,2.9,K,.7,14);
+  CYB.box(478,492,894,926,Z0-18.6,Z0-16.4,K,.6);
+  CYB.sweep(smooth([V(485,922,-16.3),V(483.6,928,-14.8),V(477,938,-11),V(469,945.6,-6),V(X0,948,-2)],6),1.8,K,.7,10);
+  // leva piatta di traverso al perno, all'indietro sopra il tetto, e tirante che scende in cabina attraverso il tetto
+  CYB.tube([V(447,949.4),V(X0,948),V(557,943)],1.5,K,.7);CYB.ball(V(447,949.4),2,K,.7);cy([556,944],[556,880],1,1,K,.7,8);
+  CYB.edit=true}
  // LEVERISMO DELLA SABBIERA a sinistra (Dis. 528491, vista frontale e laterale): stelo sottile con collari e pomello su un cilindro guida in piedi sulla caldaia (z +103),
 TAGI=TGN("LEVERISMO DELLA SABBIERA a sinistra (Dis. 528491, vista frontale e laterale): stelo sottile con collari e pomello su un cilindro g");
  // asta a quota ~788 che dallo stelo va alla staffa sulla cassa a molla della valvola piccola (Dis. 528491, vista laterale), non alla cabina
@@ -527,11 +555,7 @@ TAGI=TGN("tubo lungo il fianco destro della caldaia dalla cabina al corpo ottona
  // premistoppa orizzontale verso la cabina con la leva dritta che pende, sotto un secondo dado con il tubetto di scarico in rame. Proporzioni lette sulla foto (0,2 mm per pixel, scala STIMATA);
  // attacco nero alla lamiera e profondita' STIMATI. Costruito in coordinate MONDO (mesh CYB)
  {const X0=-719.6,Z0=121,B=C.brass,V=(x,y,z=0)=>[X0+x,y,s*(Z0+z)],cy=(a,b,r,q=r,c=B,sh=BR,n=16)=>CYB.cyl(V(...a),V(...b),r,q,c,sh,n),
-  // dado a sei facce vere (cyl in qualita' alta aumenta i lati), con smussi alle due estremita'
-  hex=(a,b,r)=>{const A=V(...a),Q=V(...b),w=norm(sub(Q,A)),L=Math.hypot(...sub(Q,A)),u=Math.abs(w[1])>.9?[1,0,0]:[0,1,0],v=cross(w,u),R=(d,q)=>[0,1,2,3,4,5].map(i=>{const t=i*Math.PI/3+.35;return add(add(A,mul(w,d)),add(mul(u,q*Math.cos(t)),mul(v,q*Math.sin(t))))}),
-   G=[R(0,r*.86),R(r*.16,r),R(L-r*.16,r),R(L,r*.86)];
-   for(let k=0;k<3;k++)for(let i=0;i<6;i++){const j=(i+1)%6;CYB.quad(G[k][i],G[k][j],G[k+1][j],G[k+1][i],B,BR)}
-   for(let i=0;i<6;i++){const j=(i+1)%6;CYB.tri(A,G[0][j],G[0][i],B,BR);CYB.tri(Q,G[3][i],G[3][j],B,BR)}};
+  hex=(a,b,r)=>hexN(V(...a),V(...b),r);
   CYB.edit=false; // il rubinetto non e' un tubo modificabile
   cy([0,649.5],[0,645.5],4.5,5);hex([0,646],[0,634.5],6.6);cy([0,635],[0,628],4.9);
   CYB.sweep(smooth([V(0,634),V(-.8,629.5),V(-3.6,625),V(-6.8,620.5),V(-8.3,615.5),V(-8.4,610)],6),5,B,BR,16);
@@ -663,8 +687,11 @@ let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
 for(let x=163;x<450;x+=7)for(let z=137;z<190;z+=7){const cx=x+rnd()*5-2.5,cz=z+rnd()*5-2.5,r=3+rnd()*2.5,
  a0=rnd()*6.28,q=[0,1,2,3].map(i=>[cx+r*Math.cos(a0+i*1.5708),545.8,cz+r*Math.sin(a0+i*1.5708)]),top=[cx+rnd()*3-1.5,547.5+rnd()*3.5,cz+rnd()*3-1.5];
  for(let i=0;i<4;i++)M.tri(q[i],top,q[(i+1)%4],i%2?C.coal:[.05,.05,.058],.95)}
-M.cyl([150,535,-175],[150,546,-175],40,40,C.tank,.6,32);M.cyl([150,546,-175],[150,557,-175],28,16,C.tank,.6,32);
-for(let i=0;i<18;i++){const a=i*.349;M.rivet([150+34*Math.cos(a),546,-175+34*Math.sin(a)],[0,1,0])}
+// bocchettone di carico dell'acqua sulla cassa destra (modellino visto dall'alto: tondo, largo circa 3/4 della cassa). Prima era largo 80 mm su una cassa larga 75:
+// sporgeva oltre il bordo verso la caldaia, dove la deformazione della caldaia lo tagliava. Ora sta tutto sul piano della cassa (z 150-225), lontano dal montante del corrimano.
+TAGI=TGN("bocchettone di carico dell'acqua sulla cassa destra");
+M.cyl([150,535,-181],[150,543,-181],27,27,C.tank,.6,32);M.cyl([150,543,-181],[150,551,-181],19,11,C.tank,.6,32);
+for(let i=0;i<14;i++){const a=i*Math.PI/7;M.rivet([150+23*Math.cos(a),543,-181+23*Math.sin(a)],[0,1,0])}
 
 /* cabina */
 for(const s of[-1,1]){const a=s*206,b=s*220,z0=Math.min(a,b),z1=Math.max(a,b);
@@ -1113,9 +1140,11 @@ TAGI=TGN("griglia a triangolo con il vertice in alto, staccata dal vetro e fissa
 TAGI=TGN("collo e comignolo in ottone");
  T.cyl([x-dir*3,y+R-4,z],[x-dir*3,y+R+8,z],8,7,C.blk,.6,16);
  T.lathe(x-dir*3,z,[[12,y+R+8],[13,y+R+11],[9,y+R+13],[11,y+R+16],[5,y+R+20],[1,y+R+21]],C.brass,.92);
- // maniglia ad arco sopra il tamburo
-TAGI=TGN("maniglia ad arco sopra il tamburo");
- {const p=[];for(let i=0;i<=16;i++){const a=i*Math.PI/16;p.push([x-dir*3+22*Math.cos(a),y+R+2+20*Math.sin(a),z])}T.tube(p,1.8,C.blk,.8)}
+ // maniglia ad arco sopra il tamburo (foto 880.051, frame-video_43): manico a staffa di tondino messo DI TRAVERSO (piano trasversale al fanale),
+ // gambe sulle spalle del tamburo ai due lati del comignolo, larga ~33 mm, sommita' ~36 mm sopra il tamburo, piu' alta del comignolo. Proporzioni dalla foto
+TAGI=TGN("maniglia ad arco sopra il tamburo (foto 880.051): manico a staffa di traverso, ai due lati del comignolo");
+ {const xm=x-dir*3,w=16.5,yl=y+Math.sqrt(R*R-w*w)-1,yt=y+R+20,p=[[xm,yl,z-w],[xm,yt,z-w]];
+  for(let i=1;i<16;i++){const a=Math.PI-i*Math.PI/16;p.push([xm,yt+w*Math.sin(a),z+w*Math.cos(a)])}p.push([xm,yt,z+w],[xm,yl,z+w]);T.tube(p,1.8,C.blk,.8)}
  // sportellino laterale
 TAGI=TGN("sportellino laterale");
  for(const sd of[-1,1])T.box(x-dir*14,x-dir*2,y-10,y+10,z+sd*(R-3)-1.5,z+sd*(R-3)+1.5,C.blk,.6)}
@@ -1415,23 +1444,43 @@ TAGI=TGN("che segue l'arco della ruota e arriva sotto il praticabile; stessa quo
 {const xh=-696,yh=258,k=C.blk;
  axles.tube([[-705,413,160],[-705,330,158],[-703,288,150],[-698,262,128],[-696,yh,108],[-696,yh,97]],4.4,k,.7);
  axles.cyl([-705,413,160],[-705,404,160],8,8,C.dk,.6,12);}
-// rubinetto del vapore (Dis. 528491, marcato dall'utente: davanti alla cassa d'acqua, fra la cassa e lo scatolato dei tubi), su entrambi i lati; forma STIMATA dalla foto
-TAGI=TGN("rubinetto del vapore davanti alla cassa d'acqua (Dis. 528491 e foto), lato sinistro e destro");
+// VALVOLA DI RITEGNO della caldaia con volantino orizzontale in alto, tubo di mandata e oliatori con i tubetti di rame, fra la cassa d'acqua e lo scatolato, su entrambi i lati.
+// Quote MONDO (mesh CYB): altezze e diametri dal Dis. 528491 (vista laterale e frontale; praticabile y 369, 0,873 mm per pixel) e controllate sulla foto 34 (880.001); disposizione dalla foto modellino_03.
+// Nel modello il vano (70 mm) e' piu' corto che nel disegno: le distanze in x sono strette in proporzione. STIMATI: profondita' (z), flangia sulla parete, colori.
+TAGI=TGN("valvola di ritegno della caldaia con volantino in alto e tubo di mandata (Dis. 528491, foto 34, modellino_03)");
 const zbo=y=>y<=552?94:Math.min(108,94+(y-552)*.3);// parete misurata con raggio verticale a x -415 (smokebox/mantello)
-for(const s of[-1,1]){const zz=(a,b)=>[Math.min(s*a,s*b),Math.max(s*a,s*b)],xc=-415,yv=530;
- // basamento flangiato appoggiato alla parete (esce dal mantello)
- CYB.box(xc-20,xc+20,yv-24,yv+24,...zz(zbo(yv)-3,zbo(yv)+5),C.dk,.6);
- // corpo cilindrico del rubinetto con asse verso l'esterno
- CYB.cyl([xc,yv,s*(zbo(yv)+4)],[xc,yv,s*(zbo(yv)+26)],11,11,C.blk,.6,20);
- CYB.cyl([xc,yv,s*(zbo(yv)+14)],[xc,yv,s*(zbo(yv)+18)],14,14,C.dk,.6,20);
- // stelo e volantino a croce con cerchio intorno
- CYB.cyl([xc,yv,s*(zbo(yv)+26)],[xc,yv,s*(zbo(yv)+40)],3,3,C.steel,.85,10);
- const zr=s*(zbo(yv)+40),RR2=17;
- for(let i=0;i<24;i++){const a0=i/24*6.2832,a1=(i+1)/24*6.2832;CYB.cyl([xc+RR2*Math.cos(a0),yv+RR2*Math.sin(a0),zr],[xc+RR2*Math.cos(a1),yv+RR2*Math.sin(a1),zr],2.2,2.2,C.blk,.6,8)}
- CYB.cyl([xc-RR2,yv,zr],[xc+RR2,yv,zr],2.2,2.2,C.blk,.6,8);CYB.cyl([xc,yv-RR2,zr],[xc,yv+RR2,zr],2.2,2.2,C.blk,.6,8);
- CYB.cyl([xc,yv,zr],[xc,yv,zr+s*5],5,5,C.blk,.6,12);
- // uscita laterale in ottone verso il tubo di alimentazione
- CYB.cyl([xc-12,yv,s*(zbo(yv)+14)],[xc-24,yv,s*(zbo(yv)+14)],5,5,C.brass,BR,10)}
+{const TVR=TAGI;for(const s of[-1,1]){TAGI=TVR;const xc=-415,xp=-437,Z=126,B=C.brass,K=C.blk,V=(x,y,z)=>[x,y,s*z],cy=(a,b,r,q=r,c=B,sh=BR,n=18)=>CYB.cyl(V(...a),V(...b),r,q,c,sh,n),ay=(x,y0,y1,r,q=r,c=B,sh=BR,n=20)=>cy([x,y0,Z],[x,y1,Z],r,q,c,sh,n),
+  bx=(x0,x1,y0,y1,z0,z1,c,sh)=>CYB.box(x0,x1,y0,y1,Math.min(s*z0,s*z1),Math.max(s*z0,s*z1),c,sh);
+ CYB.edit=false;
+ // attacco alla parete con flangia tonda e quattro dadi
+ cy([xc,522,93],[xc,522,Z],7);cy([xc,522,93],[xc,522,100],14,14,K,.6,24);
+ for(const [dx,dy] of[[-1,-1],[1,-1],[1,1],[-1,1]])cy([xc+dx*7.4,522+dy*7.4,100],[xc+dx*7.4,522+dy*7.4,102.5],2,2,C.dk,.8,6);
+ // colonna posteriore: corpo, flangia, premistoppa, stelo e volantino orizzontale a quattro razze (raggio 15)
+ ay(xc,509,512,7,9.6);ay(xc,512,536,9.6);ay(xc,536,540.5,12,12);ay(xc,540.5,546,8,7);hexN(V(xc,545.5,Z),V(xc,552.5,Z),6.4);ay(xc,552,560,4,3);ay(xc,559,577,1.9,1.9,C.steel,.85,12);
+ {const y=573.5,R=13.4,n=28,P=i=>{const t=i/n*Math.PI*2;return V(xc+R*Math.cos(t),y,Z+R*Math.sin(t))};CYB.sweep(Array.from({length:n+1},(_,i)=>P(i)),1.7,K,.7,10);
+  for(let i=0;i<4;i++){const t=(i+.5)*Math.PI/2;cy([xc,y,Z],[xc+R*Math.cos(t),y,Z+R*Math.sin(t)],1.5,1.3,K,.7,8)}ay(xc,570.5,576.5,4,4,K,.7,14)}
+ // ponte e colonna anteriore: cappello tondo in alto, flangia in basso, dado e tubo di mandata
+ cy([xc,523,Z],[xp,523,Z],7.2);ay(xp,506,531,8.2);ay(xp,531,534,9.4);CYB.ball(V(xp,535.5,Z),6.2,B,BR);
+ ay(xp,502,506,10.6);hexN(V(xp,502.2,Z),V(xp,493,Z),7.6);
+ // tubo di mandata: scende, curva all'indietro e passa fra la cassa d'acqua e la parete (vano z 96-122)
+ CYB.edit=true;
+ CYB.sweep(smooth([[xp,495,Z],[xp,470,Z],[xp,444,Z],[xp+1.5,424,124.5],[xp+9,406,121.5],[xp+23,395,117.5],[xp+41,391,114.6],[-380,390.5,114.3],[-352,390.5,114.3]].map(q=>V(...q)),6),4.6,K,.7,14);
+ CYB.edit=false;
+ // OLIATORI: piastra sulla parete con mensolina, due corpi in ottone accoppiati, quattro attacchi e quattro tubetti di rame che attraversano il praticabile
+ TAGI=TGN("oliatori con quattro tubetti di rame sotto la valvola di ritegno (Dis. 528491, foto 34, modellino_03)");
+ bx(-431,-385,453,483,93,97.6,K,.6);bx(-431,-385,480.5,483,97.6,116,K,.6);
+ for(const x of[-428,-388])cy([x,477,97.6],[x,477,99.4],1.6,1.6,C.dk,.8,6);
+ for(const [x0,x1] of[[-407,-387],[-430,-410]]){bx(x0,x1,457,469,97.6,113,B,BR);bx(x0-1,x1+1,469,471.5,97.6,114,B,BR);const xm=(x0+x1)/2;cy([xm,471.5,106],[xm,474.5,106],3.2,2.4,B,BR,12)}
+ cy([-411,463,106],[-406,463,106],2.6,2.6,C.steel,.8,12);
+ for(const L of[[[-392,449],[-392,425],[-391,398],[-390,352]],[[-402,449],[-402,425],[-399.5,398],[-396.5,352]],[[-415,449],[-414.6,428],[-409,402],[-403.5,384],[-402.5,352]],[[-425,449],[-424.4,428],[-417.5,404],[-410,385],[-408.5,352]]]){
+  hexN(V(L[0][0],457.4,105),V(L[0][0],450.5,105),2.9);CYB.edit=true;CYB.sweep(smooth([[L[0][0],452],...L].map(q=>V(q[0],q[1],105)),6),1.5,C.cu,.8,10);CYB.edit=false;
+  const e=L[L.length-1];cy([e[0]+(e[0]<-400?-.3:.1),369,105],[e[0],371.5,105],2.8,2.8,C.dk,.7,12)}
+ // TAPPO TONDO sulla caldaia, appena dietro e sopra il volantino (foto 13 e 34 della 880.001, modellino_03): anello rialzato con dentro il tappo bombato e un dado al centro.
+ // Diametri presi in proporzione al volantino (anello 41 mm, foro 30 mm); posizione 10 mm dietro e 9 mm sopra il volantino; sporgenza STIMATA.
+ TAGI=TGN("tappo tondo sulla caldaia sopra la valvola di ritegno (foto 13, foto 34, modellino_03)");
+ {const R=108.3,x=-405,y=583,zs=Math.sqrt(R*R-(y-609)**2),n=[0,(y-609)/R,s*zs/R],O=[x,y,s*zs],A=t=>add(O,mul(n,t)),cn=(t0,t1,r0,r1,c,sh=.6,k=28)=>CYB.cyl(A(t0),A(t1),r0,r1,c,sh,k);
+  cn(-3,5,20.5,20,C.blk);cn(5,5.15,15,15,C.dk,.3);cn(5.15,6.5,12.5,12.5,C.blk);cn(6.5,8,12.5,6,C.blk,.7);hexN(A(7.8),A(9.5),3,C.blk)}
+ CYB.edit=true}}
 // tubo di alimentazione del vapore del compressore: dal rubinetto sale sopra lo scatolato, corre in avanti sul fianco della caldaia DIETRO al compressore e rientra da sinistra nel cappello
 TAGI=TGN("tubo di alimentazione del vapore del compressore: dal rubinetto, sopra lo scatolato, dietro il compressore, da sinistra nel cappello");
 {const zy=y=>zbo(y)+7;
@@ -1945,8 +1994,8 @@ const IMP=[
    [AIR,34,[[552,580,-140],[552,300,-146],[520,268,-215],[470,273,-214],[420,273,-212],[-100,273,-211],[-404,273,-211],[-430,273,-206],[-456,273,-160],[-470,273,-116]]]]},
  {id:'acqua',name:'Alimentazione acqua',view:[.42,.14,1.05,[0,330,120]],
   desc:'L\'acqua delle casse laterali (6 m³) scende agli iniettori sotto la cabina. Il vapore, aperto dal volantino rosso in cabina, attraversa l\'iniettore e trascina l\'acqua dentro la caldaia, vincendo la sua pressione. L\'acqua entra dalla valvola di ritegno sul fianco della caldaia, davanti alle casse. Gli indicatori di livello in cabina mostrano quanta acqua c\'è sopra il cielo del forno.',
-  parts:[['Cassa dell\'acqua',[150,470,229]],['Iniettore',[578,160,230,1]],['Presa del vapore per l\'iniettore',[572,655,111]],['Tubo di mandata in caldaia',[-470,420,152]],['Valvola di ritegno',[-462,540,140]],['Indicatore di livello',[556,640,30]]],
-  flows:[[WATER,22,[[300,292,205],[480,282,215],[556,274,228,1],[556,200,228,1],[556,150,228,1],[578,130,228,1],[600,150,228,1],[600,274,228,1],[470,284,190],[200,284,168],[-300,284,160],[-470,285,150],[-470,330,150],[-470,400,150],[-470,478,150],[-464,528,140],[-456,560,118]]],
+  parts:[['Cassa dell\'acqua',[150,470,229]],['Iniettore',[578,160,230,1]],['Presa del vapore per l\'iniettore',[572,655,111]],['Tubo di mandata in caldaia',[-437,450,126,'f']],['Valvola di ritegno',[-415,524,126,'f']],['Indicatore di livello',[556,640,30]]],
+  flows:[[WATER,22,[[300,292,205],[480,282,215],[556,274,228,1],[556,200,228,1],[556,150,228,1],[578,130,228,1],[600,150,228,1],[600,274,228,1],[470,284,190],[200,284,168],[-300,284,160],[-345,390.5,114.3,'f'],[-391,393,115,'f'],[-428,406,121.5,'f'],[-437,444,126,'f'],[-437,523,126,'f'],[-415,523,126,'f'],[-415,522,98,'f']]],
    [STEAM,26,[[572,655,111],[557,640,104],[548,520,127],[548,300,127],[556,274,200,1],[578,200,226,1],[578,140,228,1]]]]},
  {id:'regolatore',name:'Regolatore nel duomo',view:[.2,.05,.38,[154,820,0]],sec:true,
   desc:'In sezione si vede il regolatore: il vapore entra dal collettore forato in alto nel duomo, passa dalla valvola a doppia sede e scende nel tubo interno. La leva sopra il corpo valvola, l\'asta verticale, la squadretta alla base del duomo e l\'asta lunga lungo lo spazio del vapore arrivano al premistoppa in cabina. Forma e quote sono ricostruite da uno schema tipico (non sono nei disegni caricati).',
@@ -1958,8 +2007,8 @@ const IMP=[
   flows:[]},
  {id:'sicurezza',name:'Sicurezza e fischio',view:[.45,.22,.5,[400,700,0]],
   desc:'Sul cupolino davanti alla cabina ci sono le due valvole di sicurezza, che si aprono da sole e scaricano vapore quando la pressione supera i 12 kg/cm², e il fischio, comandato dalla cabina con un tirante. Il manometro della caldaia in cabina mostra la pressione.',
-  parts:[['Valvola di sicurezza',[328,808,-14]],['Valvola di sicurezza',[367,836,14]],['Fischio (in alto, lato destro)',[453,815,-97]],['Leverismo della sabbiera (stelo e asta)',[245,780,103]],['Manometro della caldaia',[552,711,57]]],
-  flows:[[STEAM,30,[[348,600,0],[348,700,0],[328,760,-14],[328,800,-14]]],[STEAM,30,[[348,600,0],[348,700,0],[367,780,14],[367,826,14]]],[STEAM,30,[[420,600,0],[453,690,-97],[453,780,-97],[453,820,-97]]]]},
+  parts:[['Valvola di sicurezza',[328,808,-14]],['Valvola di sicurezza',[367,836,14]],['Fischio (in alto, lato destro)',[462.5,915,-97,'f']],['Leverismo della sabbiera (stelo e asta)',[245,780,103]],['Manometro della caldaia',[552,711,57]]],
+  flows:[[STEAM,30,[[348,600,0],[348,700,0],[328,760,-14],[328,800,-14]]],[STEAM,30,[[348,600,0],[348,700,0],[367,780,14],[367,826,14]]],[STEAM,30,[[420,600,0],[498,760,-60],[498,839.7,-97,'f'],[462.5,839.7,-97,'f'],[462.5,900,-97,'f']]]]},
  {id:'sabbia',name:'Sabbiera',view:[.45,.15,1.35,[320,300,0]],
   desc:'La sabbia è conservata asciutta nel duomo davanti a quello del vapore. Quando le ruote slittano il macchinista apre la sabbiera dalla cabina (comando ad aria/vapore, percorso non visibile nei disegni) e la sabbia scende nei tubi fino alla rotaia, davanti alle ruote motrici, per aumentare l\'aderenza. Sotto il bordo delle casse i tubi corrono nascosti.',
   parts:[['Duomo della sabbiera',[-227,800,0]],['Tubo della sabbia',[-250,600,114]],['Uscita davanti alla prima sala accoppiata',[-262,40,168]],['Secondo tubo, dietro la terza sala (stimato)',[873,60,177]]],
@@ -1973,7 +2022,7 @@ let imp=false,impS=null;
 // pennacchio del fischio: particelle che escono dalla campana e salgono piegando all'indietro
 TAGI=TGN("pennacchio del fischio: particelle che escono dalla campana e salgono piegando all'indietro");
 const whP=[];let whOn=false,whT=0,whE=0;
-function whFrame(Rv,Uv,F){const nF=mul(F,-1),o=Wf([453,834,-97]);
+function whFrame(Rv,Uv,F){const nF=mul(F,-1),o=[462.5,900,-97];
  for(let i=whP.length-1;i>=0;i--){const q=whP[i],u=(whT-q.t)/.85;if(u>1){whP.splice(i,1);continue}
   const dr=run?170:30,p=add(o,[q.dx+u*dr+u*u*dr*.6+u*q.sz*.4,u*560+q.dy-u*u*150,q.dz+u*q.sz]),r=6+u*48,al=.6*Math.pow(1-u,1.5)*Math.min(1,u*10+.35);
   const A=add(p,add(mul(Rv,-r),mul(Uv,-r))),Bq=add(p,add(mul(Rv,r),mul(Uv,-r))),C2=add(p,add(mul(Rv,r),mul(Uv,r))),D=add(p,add(mul(Rv,-r),mul(Uv,r))),c=[1,1,1];
