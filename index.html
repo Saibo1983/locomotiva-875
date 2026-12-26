@@ -498,7 +498,14 @@ TAGI=TGN("corrimano nero sulla caldaia, su entrambi i lati");
 for(const s of[-1,1]){
  // corrimano corto (indicazione dell'utente su screenshot, entrambi i lati): solo il tratto davanti sulla caldaia, da circa x mondo -380 a -720 (davanti al rubinetto); il resto non esiste
  prun(s,[[-765,627,118],[-520,627,118],[-460,627,surf(-460,627,14)],[-400,627,surf(-400,627,14)]],4);
- if(s>0)prun(1,[[298,680,-30],[272,692,-10],[238,690,20],[205,668,68],[172,632,100],[141,606,118],[100,590,126],[-300,588,126],[-560,588,126]],5);
+ // stesso percorso di prima, ma la curva e' calcolata in coordinate MONDO e poi riportata in mesh: dove il tubo scende sul fianco della caldaia
+ // passava dal cerchio vero della caldaia alla deformazione normale (raggio 122-150); in piu' il punto successivo era 400 piu' avanti e la curva
+ // rimbalzava indietro prima del tratto dritto: due punti in piu' sullo stesso tratto dritto (stessa quota e stesso raggio) la tolgono
+ if(s>0){const W=[[298,680,-30],[272,692,-10],[238,690,20],[205,668,68],[172,632,100],[141,606,118],[100,590,126],[60,589.6,126],[20,589.2,126],[-300,588,126],[-560,588,126]].map(q=>warp(q)),
+  I=(x,y,z)=>{let p=[x,y,z];for(let i=0;i<60;i++){const q=warp(p);p=[p[0]+x-q[0],p[1]+y-q[1],p[2]+z-q[2]]}return p},P=i=>W[Math.max(0,Math.min(W.length-1,i))],D=[];
+  for(let i=0;i<W.length-1;i++){const a=P(i-1),b=P(i),c=P(i+1),d=P(i+2),n=Math.max(2,Math.ceil(Math.hypot(c[0]-b[0],c[1]-b[1],c[2]-b[2])/12));
+   for(let k=0;k<n;k++){const t=k/n;D.push([0,1,2].map(j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t)))}}
+  D.push(W[W.length-1]);pipe(D.map(q=>I(...q)),5,C.blk,.75,true)}
  for(const x of[-720,-470])clip(x,627,x<-560?118:surf(x,627,14),s)}
 /* camera a fumo: mancorrenti verticali e arco sulla porta */
 {const r=104,x=-813,p=[];for(let i=0;i<=40;i++){const a=.62+i*(Math.PI-1.24)/40;p.push([x,BY+r*Math.sin(a),r*Math.cos(a)])}M.tube(p,3.4,C.blk,.75);
@@ -547,8 +554,14 @@ TAGI=TGN("gruppo valvole della sabbiera (Dis. 528491, vista laterale e frontale)
  // due valvole esagonali in basso da cui partono i tubi, due piastrine quadre con asola ai lati (misure ricavate dal disegno, sporgenza stimata)
 TAGI=TGN("due valvole esagonali in basso da cui partono i tubi, due piastrine quadre con asola ai lati (misure ricavate dal disegno, sporgen");
  {const x0=-227,zz=(a,b)=>[Math.min(s*a,s*b),Math.max(s*a,s*b)],zs=v=>s*v;
-  M.prism([[x0-43,648],[x0+43,648],[x0+40,672],[x0+27,712],[x0+16,727],[x0-16,727],[x0-27,712],[x0-40,672]],...zz(68,92),C.blk,.6);
-  M.prism([[x0-36,652],[x0+36,652],[x0+34,672],[x0+23,709],[x0+13,722],[x0-13,722],[x0-23,709],[x0-34,672]],...zz(92,97),C.dk,.7);
+  // contorno arrotondato (Dis. 528491 vista laterale: trapezio con gli spigoli molto arrotondati in alto e arrotondati in basso; modellino_03: sagoma a goccia).
+  // Stessi ingombri di prima (perno della leva a 708 e tubi sotto il corpo restano dove sono): cambiano solo gli spigoli. Raggi STIMATI sul disegno.
+  const rnd=(P,R)=>{const o=[];P.forEach((p,i)=>{const a=P[(i+P.length-1)%P.length],c=P[(i+1)%P.length],r=R[i],u=[a[0]-p[0],a[1]-p[1]],w=[c[0]-p[0],c[1]-p[1]],lu=Math.hypot(...u),lw=Math.hypot(...w);
+   u[0]/=lu;u[1]/=lu;w[0]/=lw;w[1]/=lw;const h=Math.acos(Math.max(-1,Math.min(1,u[0]*w[0]+u[1]*w[1])))/2,d=r/Math.tan(h),A=[p[0]+u[0]*d,p[1]+u[1]*d],B=[p[0]+w[0]*d,p[1]+w[1]*d];
+   for(let k=0;k<=5;k++){const t=k/5,q=[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t],m=[(A[0]+B[0])/2-p[0],(A[1]+B[1])/2-p[1]],lm=Math.hypot(...m),cx=p[0]+m[0]/lm*r/Math.sin(h),cy=p[1]+m[1]/lm*r/Math.sin(h),lq=Math.hypot(q[0]-cx,q[1]-cy);o.push([cx+(q[0]-cx)*r/lq,cy+(q[1]-cy)*r/lq])}});return o};
+  M.prism(rnd([[x0-43,648],[x0+43,648],[x0+40,672],[x0+27,712],[x0+16,727],[x0-16,727],[x0-27,712],[x0-40,672]],[5,5,4,6,9,9,6,4]),...zz(68,92),C.blk,.6);
+  M.prism(rnd([[x0-36,652],[x0+36,652],[x0+34,672],[x0+23,709],[x0+13,722],[x0-13,722],[x0-23,709],[x0-34,672]],[4,4,3,5,7,7,5,3]),...zz(92,97),C.dk,.7);
+  // niente triangolo in rilievo e niente valvoline d'ottone sulla faccia: ci sono solo sul modellino, non sulla locomotiva vera (indicazione dell'utente)
   M.cyl([x0,708,zs(97)],[x0,708,zs(101)],8,8,C.dk,.7,16);M.cyl([x0,708,zs(101)],[x0,708,zs(101.6)],3.4,3.4,[.02,.02,.02],.3,10);
   // collettori 1 (schizzo dell'utente): bocchettoni neri attaccati direttamente al bordo del duomo (niente piastre), da cui escono due tubi NERI che scendono verso l'interno;
   // solo nella giunzione con i tubi che escono da sotto la cassetta c'e' una braga in ottone (percorso STIMATO sullo schizzo)
