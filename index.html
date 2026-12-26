@@ -261,22 +261,40 @@ for(const s of[-1,1]){const zz=(a,b)=>[Math.min(s*a,s*b),Math.max(s*a,s*b)];
 // caldaia e camera a fumo
 TAGI=TGN("caldaia e camera a fumo");
 const BY=565;
-M.cyl([-785,BY,0],[-640,BY,0],120,120,C.blk,.55,44,false);
+// camera a fumo lunga come nel Dis. 528491 (vista laterale sezionata): la piastra tubiera sta 139 mm-modello dietro il camino, cioe' a mesh x -503
+// (prima -640, camera a fumo troppo corta: dietro il camino non restava posto per il raccordo a T e la valvola sopra)
+M.cyl([-785,BY,0],[-503,BY,0],120,120,C.blk,.55,44,false);
 // interno della camera a fumo (STIMATO su foto 875.039 a portello aperto e Dis. 528491): fasciame fuligginoso, piastra tubiera con teste dei tubi, scarico, tubo del vapore
 TAGI=TGN("interno della camera a fumo (STIMATO su foto 875.039 a portello aperto e Dis. 528491): fasciame fuligginoso, piastra tubiera con teste dei tubi, scarico, tubo del vapore");
-M.cyl([-786,BY,0],[-640,BY,0],118.5,118.5,C.coal,.1,44,false);
+M.cyl([-786,BY,0],[-503,BY,0],118.5,118.5,C.coal,.1,44,false);
 {const pt=19,rt=7.5;for(let j=-6;j<=6;j++)for(let i=-6;i<=6;i++){const z=i*pt+(j&1?pt/2:0),y=BY+j*pt*.866;if(Math.hypot(z,y-BY)>98)continue;
-  M.cyl([-640,y,z],[-646,y,z],rt,rt,C.dk,.5,10);M.cyl([-646,y,z],[-646.5,y,z],rt-2.6,rt-2.6,C.coal,0,10)}}
-M.lathe(-672,0,[[16,BY-118],[16,BY-30],[13,BY-18],[10,BY+4],[6,BY+6],[2,BY+7]],C.dk);
-M.tube([[-655,BY+14,-10],[-690,BY-12,-42],[-722,BY-52,-80],[-733,BY-82,-84]],15,C.dk,.6);
-M.cyl([-733,BY-82,-84],[-737,BY-85,-87],21,21,C.dk,.6,16);
-M.cyl([-640,BY,0],[480,BY,0],114,114,C.blk,.6,44);
-for(const x of[-640,-470,-300,-60,170,350])M.cyl([x,BY,0],[x+9,BY,0],117,117,C.dk,.8,44);
+  M.cyl([-503,y,z],[-509,y,z],rt,rt,C.dk,.5,10);M.cyl([-509,y,z],[-509.5,y,z],rt-2.6,rt-2.6,C.coal,0,10)}}
+// SCAPPAMENTO a tubo biforcato (Dis. 2145152 "Scappamento e particolari", forma e proporzioni; Dis. 528491 vista laterale per le quote):
+// corpo verticale coassiale al camino alto 59 (264 mm), flangia quadra 192 mm in cima con l'anello di scappamento (D 120/130), anello del soffiante
+// (diametro 170 mm, 31 fori) attorno; in basso due bracci SIMMETRICI che scendono verso l'esterno e indietro fino alle flange inclinate,
+// da cui i tubi di scarico scendono nella sella verso i cilindri (nel modello finiscono nel fondo della camera a fumo: fuori, la deformazione del modello li alzerebbe). Scala 0,2232 per mm; posizione dei bracci e dei tubi letta sul 528491, STIMATA in pianta
+TAGI=TGN("scappamento a tubo biforcato (Dis. 2145152) con anello del soffiante e tubi di scarico simmetrici verso i cilindri");
+{const X=-645,cs=[.12,.12,.13];
+ M.lathe(X,0,[[18,526],[18,578],[0,578]],cs,.45);M.box(X-21.4,X+21.4,578,587,-21.4,21.4,cs,.45);
+ for(const a of[-1,1])for(const b of[-1,1])M.cyl([X+a*16,587,b*16],[X+a*16,590,b*16],2.6,2.6,C.dk,.6,6);
+ M.lathe(X,0,[[17,587],[17,591.5],[14.5,592],[14.5,592.5],[0,592.5]],cs,.5);M.cyl([X,592.5,0],[X,593,0],13.4,13.4,C.coal,0,20);
+ {const P=[];for(let i=0;i<=24;i++){const a=i/24*6.2832;P.push([X+19*Math.cos(a),596,19*Math.sin(a)])}M.tube(P,1.3,cs,.5);M.tube([[X+19,596,0],[X+28,596,0],[X+30,588,0]],1.3,cs,.5)}
+ for(const s of[-1,1]){const A=[X,553,0],E=[X+17,528,s*41],d=norm(sub(E,A));
+  M.tube([A,[X+6,548,s*16],E],15,cs,.45);M.cyl(E,add(E,mul(d,8)),19,19,cs,.45,20);
+  const F0=add(E,mul(d,8));M.tube([F0,[X+30,506,s*56],[X+37,494,s*57]],14,cs,.45)}}
+TAGI=TGN("caldaia e fasce");
+M.cyl([-503,BY,0],[480,BY,0],114,114,C.blk,.6,44);
+for(const x of[-503,-470,-300,-60,170,350])M.cyl([x,BY,0],[x+9,BY,0],117,117,C.dk,.8,44);
 // sella della camera a fumo: lamiera chiusa che dal praticabile sale fino sotto la camera a fumo, tra il frontale e le coperture
 TAGI=TGN("sella della camera a fumo: lamiera chiusa che dal praticabile sale fino sotto la camera a fumo, tra il frontale e le coperture");
 // dei tubi del vapore (foto 875.039 del 1978, modellino); prima li' si vedeva il vuoto
 TAGI=TGN("dei tubi del vapore (foto 875.039 del 1978, modellino); prima li' si vedeva il vuoto");
-M.box(-792,-375,286,500,-98,98,C.blk,.55);
+// la cima della sella segue il fondo tondo della camera a fumo (appena sotto l'interno, r 119,5, Dis. 528491 vista frontale): prima era un piano a quota 500
+// che dentro la camera a fumo si vedeva come un ripiano grigio, dove entravano i tubi di scarico
+{const x0=-792,x1=-375,yb=286,yT=z=>565-Math.sqrt(119.5*119.5-z*z),N=16,c=C.blk;
+ for(let i=0;i<N;i++){const z0=-98+196*i/N,z1=-98+196*(i+1)/N,y0=yT(z0),y1=yT(z1);
+  M.quad([x0,y0,z0],[x0,y1,z1],[x1,y1,z1],[x1,y0,z0],c,.55);M.quad([x0,yb,z0],[x0,yb,z1],[x0,y1,z1],[x0,y0,z0],c,.55);M.quad([x1,yb,z0],[x1,y0,z0],[x1,y1,z1],[x1,yb,z1],c,.55);M.quad([x0,yb,z0],[x1,yb,z0],[x1,yb,z1],[x0,yb,z1],c,.55)}
+ const h=yT(98);M.quad([x0,yb,-98],[x0,h,-98],[x1,h,-98],[x1,yb,-98],c,.55);M.quad([x0,yb,98],[x1,yb,98],[x1,h,98],[x0,h,98],c,.55)}
 for(const s of[-1,1]){M.box(-792,-515,286,296,s>0?96:-104,s>0?104:-96,C.dk,.5);
  for(let x=-776;x<=-530;x+=22){M.rivet([x,306,s*98],[0,0,s]);M.rivet([x,424,s*98],[0,0,s])}
  for(const x of[-780,-530])for(let y=330;y<=410;y+=26)M.rivet([x,y,s*98],[0,0,s])}
@@ -291,6 +309,25 @@ TAGI=TGN("frontale della camera a fumo (foto frontale del modellino): piastra pi
 for(let i=0;i<=20;i++){const a=i*Math.PI/20;M.rivet([-804,BY+113*Math.sin(a),113*Math.cos(a)],[-1,0,0])}
 for(const z of[-113,113])for(let y=BY-18;y>=450;y-=19)M.rivet([-804,y,z],[-1,0,0]);
 for(let z=-96;z<=96;z+=24)M.rivet([-804,447,z],[-1,0,0]);
+// raccordo a T e tubi del vapore dentro la camera a fumo (Dis. 528491): il tubo interno attraversa la piastra tubiera in alto, nel raccordo il vapore si divide
+// e i due rami escono dal fasciame in alto sui fianchi verso le coperture. Quote dal disegno (0,84 per pixel, misurate dal camino); diametro del tubo stimato
+TAGI=TGN("raccordo a T e tubi del vapore in camera a fumo (Dis. 528491)");
+{const XT=-546.8;M.cyl([-503,655,0],[XT+8,652,0],10,10,C.dk,.6,16);M.cyl([XT,650,-30],[XT,650,30],13,13,C.dk,.6,20);M.ball([XT,650,0],15,C.dk,.6);
+ for(const s of[-1,1]){M.cyl([XT,650,s*29],[XT,650,s*33],15,15,C.dk,.6,20);M.tube([[XT,650,s*31],[-541,640,s*68],[-534,622,s*92],[-529,612,s*98]],10,C.dk,.6)}}
+// valvola sopra il raccordo a T (Dis. 528491, vista laterale; modellino_06: subito dietro il camino, cima in ottone). Cappello traforato in cima:
+// probabilmente valvola di rientrata d'aria (antivuoto), funzione NON certa. Misure dal disegno: gambo r10, flangia r18, corpo tondo r20,6 alto 35, collare, collo r10,5, cappello
+TAGI=TGN("valvola sopra il raccordo a T, con cappello traforato (probabile valvola di rientrata d'aria: funzione non certa)");
+{const XV=-546.8;M.lathe(XV,0,[[10,678],[10,697.6],[18,697.6],[18,701.8],[19.6,702.6],[20.6,706],[20.6,733],[19.6,736],[17.5,737],[13.4,737],[13.4,741],[0,741]],C.blk,.6);
+ M.lathe(XV,0,[[10.5,740.5],[10.5,749],[11,759.5],[11.8,759.5],[11.8,761.5],[8.4,761.5],[8.4,765.7],[0,765.7]],C.brass,.7);
+ for(let i=0;i<6;i++){const a=i*Math.PI/3,c=Math.cos(a),s=Math.sin(a);M.box(XV+c*8.2-1,XV+c*8.2+1,762.5,765.8,s*8.2-1,s*8.2+1,C.coal,.2)}}
+// gruppo di rubinetti sulla caldaia appena dietro la piastra tubiera (Dis. 528491, vista laterale): raccordo che sale dal fasciame, asse orizzontale con due
+// volantini visti di taglio e leva curva all'estremita' posteriore. Funzione NON chiara dal disegno; colori stimati
+TAGI=TGN("rubinetti con due volantini e leva sulla caldaia dietro la camera a fumo (Dis. 528491: funzione non chiara)");
+{const y=708;M.cyl([-481.5,676,0],[-481.5,697,0],4.5,4.5,C.brass,.7,12);M.cyl([-481.5,697,0],[-481.5,y,0],3.2,3.2,C.brass,.7,10);
+ M.cyl([-494.4,y,0],[-455.7,y,0],3,3,C.brass,.7,10);for(const x of[-486.5,-476.5])M.cyl([x,y-5,0],[x,y+5,0],5.5,5.5,C.brass,.7,12);
+ for(const x of[-490.1,-472.9]){const P=[];for(let i=0;i<=16;i++){const a=i/16*6.2832;P.push([x,y+12*Math.sin(a),12*Math.cos(a)])}M.tube(P,1.5,C.dk,.6);
+  for(let i=0;i<3;i++){const a=i*2.0944;M.tube([[x,y,0],[x,y+11*Math.sin(a),11*Math.cos(a)]],1.1,C.dk,.6)}M.cyl([x-2,y,0],[x+2,y,0],2.6,2.6,C.dk,.6,8)}
+ M.ball([-455.7,y,0],3.4,C.brass,.7);M.tube([[-455.7,y,0],[-450,703,0],[-445,700,0],[-443,712,0],[-444,720,0]],1.8,C.dk,.6);M.ball([-444,721,0],2.6,C.dk,.6)}
 // camino
 TAGI=TGN("camino");
 M.lathe(-645,0,[[60,665],[42,690],[33,705],[31,740],[36,742],[36,752],[29,755],[36,865],[43,866],[43,885],[28,886]],C.blk);
@@ -444,7 +481,7 @@ col(355,s*56,682,699,5,C.steel,.8,10)}
 }
 // ---- tubazioni ricalcate sulle foto dei due fianchi: ogni estremita' entra in un raccordo, in una parete o nel praticabile ----
 TAGI=TGN("---- tubazioni ricalcate sulle foto dei due fianchi: ogni estremita' entra in un raccordo, in una parete o nel praticabile ----");
-const surf=(x,y,off)=>{const R=x<-560?121:114,d=Math.min(Math.abs(y-BY),R);return Math.sqrt(R*R-d*d)+off};
+const surf=(x,y,off)=>{const R=x<-503?121:114,d=Math.min(Math.abs(y-BY),R);return Math.sqrt(R*R-d*d)+off};
 // flangia all'imbocco e staffa verso la caldaia
 TAGI=TGN("flangia all'imbocco e staffa verso la caldaia");
 const port=(x,y,z,r=8)=>M.ball([x,y,z],r,C.blk,.8);
@@ -460,7 +497,7 @@ TAGI=TGN("mancorrente sottile sulla camera a fumo, con pomelli");
 TAGI=TGN("corrimano nero sulla caldaia, su entrambi i lati");
 for(const s of[-1,1]){
  // corrimano corto (indicazione dell'utente su screenshot, entrambi i lati): solo il tratto davanti sulla caldaia, da circa x mondo -380 a -720 (davanti al rubinetto); il resto non esiste
- prun(s,[[-765,627,118],[-640,627,118],[-560,627,surf(-560,627,14)],[-400,627,surf(-400,627,14)]],4);
+ prun(s,[[-765,627,118],[-520,627,118],[-460,627,surf(-460,627,14)],[-400,627,surf(-400,627,14)]],4);
  if(s>0)prun(1,[[298,680,-30],[272,692,-10],[238,690,20],[205,668,68],[172,632,100],[141,606,118],[100,590,126],[-300,588,126],[-560,588,126]],5);
  for(const x of[-720,-470])clip(x,627,x<-560?118:surf(x,627,14),s)}
 /* camera a fumo: mancorrenti verticali e arco sulla porta */
@@ -549,7 +586,7 @@ TAGI=TGN("con rubinetto d'ottone, fino a pochi centimetri dalla rotaia (sabbia p
 TAGI=TGN("tubo lungo il fianco destro della caldaia dalla cabina al corpo ottonato davanti (STIMATO sulla foto del modellino)");
 {const inv=(x,y,z)=>{let p=[x,y,z];for(let i=0;i<40;i++){const q=warp(p);p=[p[0]+x-q[0],p[1]+y-q[1],p[2]+z-q[2]]}return p},s=-1,XF=-719,OFF=5.4,
   // z mondo del fasciame (caldaia R114, camera a fumo R121 in coordinate mesh, con raccordo tra x -520 e -545) a quota y
-  zS=(x,y)=>{const Rw=x>-520?114:x<-545?121:114+7*(-520-x)/25;let lo=60,hi=160;for(let i=0;i<40;i++){const m=(lo+hi)/2,p=inv(x,y,m);Math.hypot(p[1]-BY,p[2])<Rw?lo=m:hi=m}return lo},
+  zS=(x,y)=>{const Rw=x>-488?114:x<-513?121:114+7*(-488-x)/25;let lo=60,hi=160;for(let i=0;i<40;i++){const m=(lo+hi)/2,p=inv(x,y,m);Math.hypot(p[1]-BY,p[2])<Rw?lo=m:hi=m}return lo},
   xc=warp([-227,672,107])[0],hump=x=>Math.max(0,Math.min(1,(110-Math.abs(x-xc))/60)),
   // attorno al duomo del vapore (cilindro r 96 centrato a x mesh 100) il tubo sporge ancora di 8 mm per non attraversarlo
   // tracciato disegnato dall'utente (rosso): poco sopra il corrimano nero (y mondo 669), leggermente in discesa verso la camera a fumo; in corrispondenza dei tubi della sabbia sporge dal fasciame (+19 mm) e passa ALL'ESTERNO, sopra di essi, con tratto dritto e due rampe (foto modellino_06); la leva della sabbia gli passa davanti; davanti scende al rubinetto
@@ -610,7 +647,7 @@ M.cyl([-640,545,135],[-640,575,135],9,9,C.brass,BR);port(-640,575,135,7);
 
 // chiodature camera a fumo e fasce
 TAGI=TGN("chiodature camera a fumo e fasce");
-for(const x of[-772,-652])for(let i=0;i<40;i++){const a=i*.15708;M.rivet([x,BY+120*Math.sin(a),120*Math.cos(a)],[0,Math.sin(a),Math.cos(a)])}
+for(const x of[-772,-515])for(let i=0;i<40;i++){const a=i*.15708;M.rivet([x,BY+120*Math.sin(a),120*Math.cos(a)],[0,Math.sin(a),Math.cos(a)])}
 // coperture dei tubi del vapore, dritte e allineate alla cassa del vapore del cilindro come sulla 875 (figurino FS, foto 875.039 del 1978)
 TAGI=TGN("coperture dei tubi del vapore, dritte e allineate alla cassa del vapore del cilindro come sulla 875 (figurino FS, foto 875.039 del");
 // profilo dal Dis. 528491 ingrandito (vista frontale sezionata, contorno esterno del tubo del vapore e della sua copertura): verticale solo in basso,
@@ -1129,10 +1166,7 @@ TAGI=TGN("rubinetti di spurgo e piastra inferiore");
  bx(-BW-30,BW+30,-262,-218,-170,170,CD,.55);
  // guida unica dello stantuffo, sopra l'asse, e suoi supporti
 TAGI=TGN("guida unica dello stantuffo sopra l'asse (Dis. 51050 e 510452) e suoi supporti");
- // UNA sola guida, sopra l'asse (Dis. 51050 sez. AB e Dis. 510452): faccia inferiore 103 mm e superiore 171 mm sopra l'asse dello stantuffo;
- // parte dal coperchio posteriore del cilindro (prima due barre, la prima solo da Xc+135). Larghezza tenuta a 16 unita' per lo spazio fra telaio e biella
- CYB.box(Xc+89,-140,Yc+103*k,Yc+171*k,...[Zc(0)-8,Zc(0)+8].sort((p,q)=>p-q),C.steel,.85);
- CYB.box(-152,-136,Yc+18,Yc+44,...[Zc(0)-10,Zc(0)+10].sort((p,q)=>p-q),C.dk,.7);CYB.box(Xc+89,Xc+93,Yc+18,Yc+44,...[Zc(0)-10,Zc(0)+10].sort((p,q)=>p-q),C.dk,.7);
+ // la guida e' la trave nera rastremata costruita con la distribuzione (Dis. 510452): qui non ci sono altre barre (prima due barre d'acciaio in piu')
  // stelo del pistone (Ø65): dal pistone alla crociera
 TAGI=TGN("stelo del pistone (Ø65): dal pistone alla crociera");
  CYB.cyl([Xc,Yc,Zc(0)],[-140,Yc,Zc(0)],7.2,7.2,C.steel,.8,12);
@@ -1680,12 +1714,11 @@ function motion(th){DYNR.d.length=0;DYNL.d.length=0;XR.d.length=0;
   // oliatore sul pattino. Dietro il perno 170 mm come nel disegno; davanti accorciata a 116 mm (disegno 200) perche' nel modello, al punto morto
   // anteriore, il perno e' piu' vicino al premistoppa che nella macchina vera. Larghezza (z) ridotta per lo spazio del modello.
   {const cx=ch[0],K=.2232,zl=(a,b)=>[Math.min(Z(a),Z(b)),Math.max(Z(a),Z(b))],xf=cx-26,xr=cx+170*K,yb=CY+103*K,yt=CY+171*K;
-   // involucro del pattino: cielo, due guance e due labbri sotto la guida
-   DYN.box(xf,xr,yt,yt+15*K,...zl(175,195),dk,.8);
-   for(const [a,b] of[[175,177],[193,195]])DYN.box(xf,xr,yb-20*K,yt,...zl(a,b),dk,.8);
-   for(const [a,b] of[[175,179.5],[190.5,195]])DYN.box(xf,xr,yb-20*K,yb,...zl(a,b),dk,.8);
-   // oliatore sul cielo del pattino, verso il dietro (Dis. 510452)
-   DYN.box(cx+18,cx+32,yt+15*K,yt+15*K+6,...zl(180,190),dk,.8);DYN.cyl([cx+25,yt+15*K+6,Z(185)],[cx+25,yt+15*K+9,Z(185)],2.6,2.6,C.brass,BR,10);
+   // involucro del pattino attorno alla trave nera (z 184-194): due guance e due labbri sotto la faccia inferiore; niente cielo perche' la trave e' rastremata in alto
+   for(const [a,b] of[[182,184],[194,196]])DYN.box(xf,xr,yb-20*K,yb+30*K,...zl(a,b),dk,.8);
+   for(const [a,b] of[[182,186],[192,196]])DYN.box(xf,xr,yb-20*K,yb,...zl(a,b),dk,.8);
+   // oliatore in cima alla guancia esterna, verso il dietro
+   DYN.box(cx+18,cx+32,yb+30*K,yb+30*K+5,...zl(194,200),dk,.8);DYN.cyl([cx+25,yb+30*K+5,Z(197)],[cx+25,yb+30*K+8,Z(197)],2.6,2.6,C.brass,BR,10);
    // corpo: dal pattino scende fino a 70 mm sotto l'asse, raccordato dietro
    DYN.prism([[xf,yb-20*K],[xr,yb-20*K],[xr,CY+4],[cx+22,CY-70*K],[cx-14,CY-70*K],[xf,CY-8]],...zl(171,189),dk,.8);
    // mozzo dello stelo Ø140 con la chiavetta di traverso
@@ -1763,15 +1796,18 @@ function motion(th){DYNR.d.length=0;DYNL.d.length=0;XR.d.length=0;
     // cuscinetto dell'albero di rovesciamento, imbullonato sul bordo alto della piastra
     bx(720,970,640,900,190,199,dkc);for(const bq of[760,930])for(const by of[690,850]){const q=m([bq,by]);DYN.cyl([q[0],q[1],Z(199)],[q[0],q[1],Z(201.5)],3,3,C.dk,.8,6)}
     // trave rastremata dal cilindro alla guida dell'asta del raggio (rastremata: alta 70 mm alla guida, 130 mm al cilindro)
-    {const pt=[[1420,250],[2420,250],[2420,120],[1420,180]].map(m);DYN.prism(pt,...mz(184,194),dkc,.6);
-     for(const by of[150,220]){const q=m([2385,by]);DYN.cyl([q[0],q[1],Z(194)],[q[0],q[1],Z(196.5)],3,3,C.dk,.8,6)}}
+    // faccia inferiore PARALLELA allo stelo, 103 mm sopra l'asse della testa a croce (Dis. 51050; asse a y -24): prima era inclinata (da 144 a 204 mm) e il pattino non poteva scorrerci;
+    // la rastrematura sta sopra; prolungata fino al premistoppa perche' al punto morto anteriore il pattino arriva oltre x 2420
+    {const pt=[[1420,149],[2420,209],[2600,209],[2600,79],[1420,79]].map(m);DYN.prism(pt,...mz(184,194),dkc,.6);
+     for(const by of[100,180]){const q=m([2385,by]);DYN.cyl([q[0],q[1],Z(194)],[q[0],q[1],Z(196.5)],3,3,C.dk,.8,6)}}
     // guida dell'asta del raggio (Dis. 510452, dettaglio): staffa stretta (circa 54 x 160 mm) a forcella con due guance, piede pieno sulla trave, testa con bullone; l'asta scorre tra le guance
     bx(1410,1464,150,322,184,188,dkc);bx(1410,1464,150,322,208,212,dkc);bx(1410,1464,150,205,188,208,dkc);bx(1402,1472,304,322,184,212,dkc);
     {const q=m([1437,322]);DYN.cyl([q[0],q[1],Z(198)],[q[0],q[1]+4,Z(198)],5,5,C.steel,.85,6)}
     {const q=m([1437,262]);DYN.cyl([q[0],q[1],Z(182)],[q[0],q[1],Z(214)],2.6,2.6,C.steel,.85,8)}
 
     // guida dell'asta della valvola, portata da un montante sulla trave; premistoppa fisso sul coperchio della cassa
-    bx(2340,2410,250,365,176,194,dkc);bx(2310,2430,G.yv-45,G.yv+60,174,216,dkc);
+    // il montante parte dal dorso della trave (ora piu' bassa)
+    bx(2340,2410,200,365,176,194,dkc);bx(2310,2430,G.yv-45,G.yv+60,174,216,dkc);
     {const ge=m([2549,G.yv]),gf=m([2505,G.yv]);DYN.cyl([ge[0],ge[1],Z(209.1)],[gf[0],gf[1],Z(209.1)],7.5,7.5,C.dk,.8,12)}
 }}
  }}
@@ -1787,8 +1823,13 @@ Mesh.prototype.rect=function(x0,x1,y0,y1,z,col,al){this.pan([x0,y0,z],[x1,y0,z],
 TAGI=TGN("misure dai dati tecnici FS Gr.875 (N. Molino, Monografie Ferroviarie 3): forno 1330 x 1090 x 1210 mm sulla graticola,");
 // acqua 10 cm sopra il cielo, 213 tubi bollitori lisci, cilindri 390 x 580 mm, 12 kg/cm2, vapore saturo
 TAGI=TGN("acqua 10 cm sopra il cielo, 213 tubi bollitori lisci, cilindri 390 x 580 mm, 12 kg/cm2, vapore saturo");
+// percorso del tubo del vapore dal raccordo a T al cilindro, lato sd (mondo): esce dalla camera a fumo in alto sul fianco (Dis. 528491, vista frontale)
+// e scende dentro la copertura fino alla cassa del vapore; tenuto appena fuori dal fasciame dove la copertura del modello e' piu' stretta del disegno
+const STEAMR=sd=>{const K=[[565,126.3],[483,148.7],[412,165.6],[346,172.6],[300,174]],m=[[-546.8,650,24],[-541,640,68],[-531,617,100],[-519,596,116]];
+ for(const [y,z] of K){const zc=Math.max(z-14,Math.sqrt(Math.max(0,129*129-(y-565)**2)));m.push([ux(-483,y),y,zc])}
+ const w=m.map(p=>{const q=warp(p);return[q[0],q[1],sd*q[2]]});w.push([-483,272,sd*185]);return w};
 const SEC={by:609,br:104,yw:660,fx0:225,fx1:522,fy0:365,fy1:635,wx0:210,wx1:537,wy0:350,wy1:715,
- door:{x:552,y0:397,y1:483,w:43},tp:-605,sb0:-735,ch:-617,dome:154,cyc:162.6,cyx:-483,cyr:43.5,cz:185};
+ door:{x:552,y0:397,y1:483,w:43},tp:-478,sb0:-735,ch:-617,dome:154,cyc:162.6,cyx:-483,cyr:43.5,cz:185};
 const FB=new Mesh();
 // FORNO (Dis. 2146914): focolaio in rame con graticola inclinata verso la tubiera (1330 x 1090 mm, alto 1210 mm), piastra posteriore inclinata di circa 5 gradi,
 TAGI=TGN("FORNO (Dis. 2146914): focolaio in rame con graticola inclinata verso la tubiera (1330 x 1090 mm, alto 1210 mm), piastra posteriore");
@@ -1857,7 +1898,12 @@ TAGI=TGN("corpo della valvola aperto sul taglio con sede, disco e stelo, leva co
   for(const x of[260,360,455])SM.box(x-3,x+3,694,704,zl-4,zl+4,[.2,.2,.22],.7);
   SM.prism([[524,690],[534,690],[534,712],[524,712]],zl-3,zl+3,[.3,.3,.32],.8);SM.ball([529,702,zl],3.6,C.steel,.9);
   SM.tube([[529,692,zl],[540,639,0]],2.4,[.3,.3,.32],.8)}
- SM.tube([[S.dome,862,-12],[S.dome,700,-12],[S.dome-30,694,-12],[S.tp,694,-12],[S.tp-40,690,-12],[S.tp-62,640,-12],[S.tp-62,590,-12]],11,st,.6);
+ SM.tube([[S.dome,862,-12],[S.dome,700,-12],[S.dome-30,694,-12],[S.tp,694,-12],[S.tp-30,692,-12],[S.tp-41,690,-12]],11,st,.6);
+ // raccordo a T (Dis. 528491, vista laterale: cerchio sotto la valvola, 43 mm-modello davanti alla piastra tubiera) e ramo verso il cilindro destro;
+ // il ramo sinistro e' la condotta traslucida del percorso del vapore
+TAGI=TGN("raccordo a T del vapore in camera a fumo (Dis. 528491) e tubo verso il cilindro");
+ SM.cyl([S.tp-43,690,-30],[S.tp-43,690,30],13,13,st,.6,20);SM.cyl([S.tp-43,690,-32],[S.tp-43,690,-29],15,15,st,.6,20);
+ SM.tube(STEAMR(-1),9,st,.6);
  // scappamento (cono di scarico) e camino con il suo cono interno
 TAGI=TGN("scappamento (cono di scarico) e camino con il suo cono interno");
  SM.cyl([S.ch,500,0],[S.ch,560,0],18,11,st,.6,20);SM.cyl([S.ch,560,0],[S.ch,566,0],11,11,[.2,.2,.2],.6,20);
@@ -1890,14 +1936,13 @@ TAGI=TGN("percorsi dei flussi");
 function mkPath(p){const L=[0];for(let i=1;i<p.length;i++)L.push(L[i-1]+Math.hypot(...sub(p[i],p[i-1])));return{p,L,len:L[L.length-1]}}
 function pAt(P,u){const d=u*P.len;let i=1;while(i<P.L.length-1&&P.L[i]<d)i++;const t=(d-P.L[i-1])/((P.L[i]-P.L[i-1])||1);return add(P.p[i-1],mul(sub(P.p[i],P.p[i-1]),t))}
 const PATHS={
- live:mkPath([[SEC.dome,900,-3],[SEC.dome,700,-3],[SEC.dome-30,694,-3],[SEC.tp,694,-3],[SEC.tp-40,690,-3],[SEC.tp-62,640,-3],[SEC.tp-62,590,20],
-  [-600,612,90],[-560,626,104],[-527,600,128],[-525,500,150],[-525,400,146],[-523,330,142],[-523,292,170],[-523,272,185]]),
+ live:mkPath([[SEC.dome,900,-3],[SEC.dome,700,-3],[SEC.dome-30,694,-3],[SEC.tp,694,-3],[SEC.tp-43,692,-3],...STEAMR(1)]),
  exh:mkPath([[-483,240,185],[-483,215,170],[-509,300,150],[-534,380,90],[-600,450,25],[SEC.ch,520,0],[SEC.ch,700,0],[SEC.ch,935,0],[SEC.ch-6,1040,0],[SEC.ch-30,1180,0],[SEC.ch-70,1320,0]]),
  smoke:mkPath([[SEC.tp-10,600,-2],[SEC.tp-70,610,-2],[SEC.ch,640,-2],[SEC.ch,720,0],[SEC.ch,935,0],[SEC.ch-6,1040,0],[SEC.ch-30,1180,0],[SEC.ch-70,1320,0]]),
  toDome:mkPath([[400,668,-2],[154,686,-2],[SEC.dome,760,-2],[SEC.dome+10,880,-2]])};
 // condotte del vapore lungo il percorso (traslucide)
 TAGI=TGN("condotte del vapore lungo il percorso (traslucide)");
-{const P=PATHS.live.p;for(let i=6;i<P.length-1;i++){const a=P[i],b=P[i+1];const w=norm(sub(b,a)),u=norm(cross(w,Math.abs(w[1])<.9?[0,1,0]:[1,0,0]));
+{const P=PATHS.live.p;for(let i=4;i<P.length-1;i++){const a=P[i],b=P[i+1];const w=norm(sub(b,a)),u=norm(cross(w,Math.abs(w[1])<.9?[0,1,0]:[1,0,0]));
   const n=12;for(let k=0;k<n;k++){const t0=k/n*6.2832,t1=(k+1)/n*6.2832,v=cross(w,u),
    q=(c,t,r)=>add(c,add(mul(u,Math.cos(t)*r),mul(v,Math.sin(t)*r)));SP.pan(q(a,t0,9),q(b,t0,9),q(b,t1,9),q(a,t1,9),[1,.8,.55],.18)}}}
 // particelle con fase e scostamento fissi
@@ -2045,7 +2090,7 @@ const IMP=[
   flows:[]},
  {id:'vapore',name:'Vapore ai cilindri',view:[.12,.06,1,[0,430,0]],sec:true,
   desc:'Il vapore saturo a 12 kg/cm² si raccoglie nel duomo. Con la leva del regolatore il macchinista apre la valvola nel duomo e il vapore scende nel tubo interno fino alla camera a fumo, poi ai cassetti dei cilindri. La vite d\'inversione sposta i cassetti per la marcia avanti o indietro e per l\'ammissione. Il vapore usato esce dallo scappamento e dal camino.',
-  parts:[['Regolatore nel duomo',[154,880,0,'f']],['Collettore forato',[154,934,-12,'f']],['Asta del regolatore',[340,702,-6,'f']],['Leva del regolatore',[568,535,-86]],['Vite d\'inversione',[585,527,-135]],['Cassetto e cilindro',[-483,262,185,'f']],['Scappamento e camino',[-617,950,0,'f']]],
+  parts:[['Regolatore nel duomo',[154,880,0,'f']],['Collettore forato',[154,934,-12,'f']],['Asta del regolatore',[340,702,-6,'f']],['Leva del regolatore',[568,535,-86]],['Vite d\'inversione',[585,527,-135]],['Raccordo a T del vapore',[-546.8,650,0]],['Valvola sul raccordo (cappello traforato, funzione non certa)',[-546.8,766,0]],['Rubinetti e leva (funzione non chiara)',[-472.9,720,0]],['Tubo del vapore al cilindro',[-483,483,141,'f']],['Cassetto e cilindro',[-483,262,185,'f']],['Scappamento e camino',[-617,950,0,'f']]],
   flows:[]},
  {id:'sicurezza',name:'Sicurezza e fischio',view:[.45,.22,.5,[400,700,0]],
   desc:'Sul cupolino davanti alla cabina ci sono le due valvole di sicurezza, che si aprono da sole e scaricano vapore quando la pressione supera i 12 kg/cm², e il fischio, comandato dalla cabina con un tirante. Il manometro della caldaia in cabina mostra la pressione.',
