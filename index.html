@@ -90,7 +90,7 @@ const C={blk:[.085,.088,.095],tank:[.125,.128,.138],dk:[.05,.052,.058],red:[.90,
  brass:[.58,.40,.14],cu:[.55,.27,.13],steel:[.58,.58,.56],gray:[.42,.42,.41],white:[.92,.92,.9],coal:[.04,.04,.045],wood:[.16,.14,.12],
  glass:[.55,.62,.68],rail:[.50,.47,.44],slp:[.33,.25,.19]};
 
-let TAGI=0,CAM=null,PICKL=null;const TN=['(senza nome)'];const TGN=s=>{TN.push(s);return TN.length-1};
+let TAGI=0,CAM=null,PICKL=null;const TN=['(senza nome)'];const TGN=s=>{TN.push(s);REG=regola(s);return TN.length-1};let REG=null;var REGOLE=[];function regola(s){for(const [k,f] of REGOLE)if(s.startsWith(k))return f;return REGOLE.base||null}
 function Mesh(w){this.d=[];this.tg=[];this.w=w;this.off=null}
 const lerpT=(t,v)=>{if(v<=t[0][0])return v+t[0][1]-t[0][0];for(let i=1;i<t.length;i++)if(v<=t[i][0]){const a=t[i-1],b=t[i];return a[1]+(b[1]-a[1])*(v-a[0])/(b[0]-a[0])}const l=t[t.length-1];return v+l[1]-l[0]};
 const clamp=v=>Math.max(0,Math.min(1,v));
@@ -103,7 +103,80 @@ function warp(p){const [x,y,z]=p,c=clamp((x-440)/40),h=clamp((y-285)/60);
  if(x>-840&&x<=480){const r=Math.hypot(y-565,z),w=r<=122?1:r>=150?0:(150-r)/28;if(w>0){Y=Y*(1-w)+(609+(y-565)*.95)*w;Z=z*(1-w)+z*.95*w}}
  return [X,Y,Z]}
 // vertice: pos, normale, colore, lucido, uv
-Mesh.prototype.v=function(p,n,c,s,u){if(this.w){p=this.w(p);if(this.off)p=[p[0]+this.off[0],p[1]+this.off[1],p[2]]}this.tg.push(TAGI);this.d.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2],s,u?u[0]:-1,u?u[1]:-1)};
+/* ---------- PROPORZIONI (Dis. 528491) ----------
+ Il modello era costruito troppo stretto (casse d'acqua 2060 mm invece di 2700, telaio 1000 invece di 1300, caldaia 995 invece di 1365).
+ Qui ogni punto, gia' in coordinate MONDO vecchie, viene portato alle quote del disegno; scala 0,2232 unita' per mm. Il codice dei pezzi resta quello di prima:
+ le sue coordinate sono quelle VECCHIE, mentre "Nome" e "Modifica" mostrano quelle NUOVE.
+ Quote scritte sul disegno: casse 4+600+4 con 1484 in mezzo; cilindri interasse 2050; praticabile 2900; pedana 2450; asse caldaia 2520 dal ferro; scartamento 1435. */
+var RK=153/111,YAX=562.5,ZR0=170;
+const zl=(t,z)=>z<0?-lerpT(t,-z):lerpT(t,z),amb=(a,b,v)=>{const k=Math.max(0,Math.min(1,(v-a)/(b-a)));return k*k*(3-2*k)},mis=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k];
+const TZL=[[0,0],[96,131],[104,137],[112,145],[132,152],[150,170],[165,185],[172,192],[187,228],[205,238],[217,243],[231,253],[240,262],[250,323],[265,336]], // parti basse: telaio, ruote, cilindri, bielle
+ TZT=[[0,0],[116,165],[230,301],[237,308],[265,336]],                // casse d'acqua
+ TZC=[[0,0],[115,153],[206,287],[213,294],[220,301],[229,308],[253,331],[265,338]], // cabina
+ TZP=[[0,0],[105,143],[225,273],[250,323]],                          // pedana e praticabile
+ TYD=[[300,300],[355,368],[369,381],[523,523]],TYT=[[300,300],[355,368],[362,381],[609,623],[654,668],[720,720]],
+ TYC=[[285,285],[315,310],[362,353],[371,357],[578,592],[770,772],[790,790]],TPH=[[0,0],[45,32],[60,43.5],[70,53],[80,68],[90,86],[100,101],[180,180]];
+const ZBIN=p=>[p[0],p[1],zl([[0,0],[135,154],[160,179],[290,290],[452,452]],p[2])];
+// caldaia: mantello in scala attorno all'asse (raggio 111 -> 153, asse da 609 a 562,5)
+const RSHELL=p=>{const y=p[1]-609,z=p[2],r=Math.hypot(y,z),k=r<=111?RK:(153+r-111)/r;return[p[0],YAX+y*k,z*k]};
+// accessori sulla caldaia: stessa distanza dal mantello; in alto restano quasi alla stessa altezza e distanza dall'asse
+const RCAL=p=>{const y=p[1]-609,z=p[2],r=Math.hypot(y,z),r2=r<=111?r*RK:153+r-111,a=lerpT(TPH,Math.atan2(Math.abs(z),y)*57.29578)/57.29578;return[p[0],YAX+r2*Math.cos(a),(z<0?-1:1)*r2*Math.sin(a)]};
+const RLOW=p=>[p[0],p[1]>340&&p[1]<400?lerpT(p[0]<475?[[340,340],[362,378],[400,400]]:[[340,340],[362,350],[400,400]],p[1]):p[1],zl(TZL,p[2])];
+// cabina: si toglie anche l'inclinazione che la vecchia deformazione dava ai montanti (in basso lo spostamento in x era minore); montanti porta x 696 e 787, finestra 633-863, parete posteriore 941
+const XCAB=[[487,487],[640,633],[712,696],[811,787],[884,863],[930,925],[948,941]],TYI=[[355,285],[369,292],[589,505]];
+const drit=p=>{const h=clamp((lerpT(TYI,p[1])-285)/60);if(h>=1)return p[0];let x=p[0];for(let i=0;i<6;i++)x=p[0]-(lerpT(XB,x)-x)*h;return p[0]+(lerpT(XB,x)-x)*(1-h)};
+// pezzi ridisegnati direttamente nelle quote nuove
+function NUOVO(m,fn){const w=m.w;m.w=null;m.f=false;try{fn()}finally{m.w=w;m.f=null}}
+const XT=x=>lerpT([[-410,-410],[-385,-357],[-300,-290],[486,486]],x);
+const RCAS=p=>[p[0]>300?drit(p)+2:XT(p[0]),lerpT(TYT,p[1]),zl(TZT,p[2])],RCAB=p=>[lerpT(XCAB,drit(p)),lerpT(TYC,p[1]),zl(TZC,p[2])],RPED=p=>[lerpT([[-800,-752],[-700,-690],[-620,-620]],p[0]),lerpT(TYD,p[1]),zl(TZP,p[2])];
+// tubi e quanto non ha una regola propria: passaggio graduale fra parti basse, casse, cabina e caldaia
+const RAUTO=p=>{const [x,y,z]=p,az=Math.abs(z),r=Math.hypot(y-609,z),c=amb(470,500,x),lo=RLOW(p),hi=mis([x,lerpT(TYT,y),zl(TZT,z)],RCAB(p),c),b=mis(lo,hi,amb(330,372,y));
+ const w=(1-c)*(x<-815?0:1)*Math.max(1-amb(125,185,r),amb(640,680,y)*(1-amb(150,190,az)))*amb(330,400,y);return w>0?mis(b,RCAL(p),w):b};
+// parti in movimento: come le basse, in cabina (manovella d'inversione) seguono la cabina
+const RDYN=p=>{const lo=[p[0],p[1],zl(TZL,p[2])];return mis(lo,[p[0],p[1],zl(TZC,p[2])],amb(480,520,p[0])*amb(345,460,p[1]))};
+const RFOR=p=>[p[0],p[1],zl([[0,0],[123,137],[134,141]],p[2])],RCEN=p=>[p[0],p[1],zl([[0,0],[104,132]],p[2])];
+// carbonaia: cima da y 676 a ~580 (2580 mm dal ferro), parete posteriore con l'inclinazione del disegno (x 960 in basso, 1013 in alto)
+const TYB=[[353,345],[362,353],[671,575],[700,604]],RCARB=p=>{const y=lerpT(TYB,p[1]),xo=lerpT([[362,951],[671,1043]],p[1]),xn=lerpT([[353,960],[575,1013]],y),x=p[0]>935?(p[0]>xo?p[0]-xo+xn:935+(p[0]-935)*(xn-935)/(xo-935)):p[0];return[x,y,zl(TZC,p[2])]};
+// gruppo che si sposta intero: ancora sul lato sinistro
+const RIG=(dy,dz,dx=0)=>p=>[p[0]+dx,p[1]+dy,p[2]+(p[2]<0?-dz:dz)];
+// camino e duomi: allargati attorno al loro asse, la base segue la caldaia nuova
+const RDUO=(x0,x1,sx,sz,yo,yn,R0)=>p=>{const X=x1+(p[0]-x0)*sx,Z=p[2]*sz,so=609+Math.sqrt(Math.max(0,R0*R0-p[2]*p[2])),sn=YAX+Math.sqrt(Math.max(0,153*153-Z*Z)),s0=609+R0,n0=YAX+153,e=Math.max(0,Math.min(1,1-(p[1]-so)/45));
+ return[X,(p[1]>s0?n0+(p[1]-s0)*(yn-n0)/(yo-s0):n0+p[1]-s0)+e*((sn-n0)-(so-s0)),Z]};
+const RSAB=RDUO(-204,-207,1.146,1.146,869,866,111),RVAP=RDUO(149,150,1.08,1.08,937,948,111),RCO=RDUO(-204,-207,1.42,1.42,869,866,111),RCOP=p=>{const q=RCO(p);return p[0]<-231?[q[0]+5,q[1]-5,q[2]]:q},RCAM=RDUO(-613,-629,1.36,1.36,937,947,114);
+const RDUOMI=p=>p[0]<-50?RSAB(p):RVAP(p);
+// sella della camera a fumo: in basso larga come il telaio, in alto segue la caldaia
+const RSEL=p=>{const r=Math.hypot(p[1]-609,p[2]),b=[p[0],lerpT([[340,340],[363,377],[430,425],[560,540]],p[1]),p[2]*143/104];const q=mis(RSHELL(p),b,amb(113,150,r));q[0]=lerpT([[-791,-752],[-700,-690],[-620,-620]],q[0]);return q};
+const RCIL=p=>p[1]>700?RCAB(p):[p[0],p[1],zl([[0,0],[96,139],[105,147],[133,174],[271,312]],p[2])];
+// finestre ovali della parete anteriore: posizione e altezza dalle sezioni del disegno
+const RFIN=p=>[drit(p),lerpT([[369,357],[743,663],[814,794],[889,889]],p[1]),zl([[0,0],[126,182],[188,263],[206,297],[230,309]],p[2])];
+const RPAR=p=>[lerpT(XCAB,p[0]),lerpT([[589,575],[660,660],[834,834]],p[1]),zl(TZC,p[2])];
+const RPRE=p=>[p[0],lerpT([[340,340],[362,353]],p[1]),zl([[0,0],[200,286],[265,336]],p[2])];
+// sportello a due ante della cassa destra: nel codice e' gia' compensato per la vecchia deformazione, quindi x non va raddrizzata un'altra volta
+const RSPO=p=>[p[0],lerpT(TYT,p[1]),zl(TZT,p[2])];
+// lanciasabbia: piastra e mozzo seguono la parete piu' larga del duomo; la leva esterna passa alla posizione dell'asta lungo la caldaia
+const RLEA=p=>{const a=RAUTO(p),b=RIG(0,13)(p);if(Math.abs(p[0]+209)>51)return a;return p[2]<-103.5?mis(a,b,amb(655,738,p[1])):b};
+const RVAL=p=>{const q=RCAL(p);return[q[0]+14,q[1]-12,q[2]]};
+REGOLE.push(
+ ['leva interna con due fori',RLEA],['valvola sopra il raccordo a T',RVAL],
+ ['telaio',RLOW],['che segue l\'arco della ruota',RLOW],['pedana anteriore e gradino',RPED],['875.039 di fronte: e\' la sottile cornice',RPED],
+ ['caldaia e camera a fumo',RSHELL],['interno della camera a fumo',RSHELL],['caldaia e fasce',RSHELL],['chiodature camera a fumo',RSHELL],['frontale della camera a fumo',RSHELL],['scappamento a tubo',RSHELL],['raccordo a T e tubi',RSHELL],
+ ['dei tubi del vapore (foto 875.039 del 1978',RSEL],['camino',RCAM],['altezze dei duomi',RDUOMI],['raccordo concavo alla base',RVAP],['targa Breda curva',RVAP],['coperchio di carico della sabbiera',RCOP],
+ ['compressore (lato sinistro)',RIG(0,21)],['valvola di distribuzione: blocco',RIG(0,21)],['lubrificatore e rubinetti in ottone',RIG(0,21)],['staffe di fissaggio e tubazioni',RIG(0,21)],
+ ['casse d\'acqua',RCAS],['linea incisa orizzontale',RCAS],['sportelli a capsula',RCAS],['cornice in rilievo e due ante',RSPO],['cerniere: bandella piatta',RSPO],['saliscendi in alto',RSPO],['maniglia ad U in basso',RSPO],['carbone (sinistra)',RCAS],
+ ['bocchettone di carico',RCAB],['pareti ai lati dell\'ingresso',RCAB],['apertura ad angoli tondi',RCAB],['davanti a ogni intaglio',RCAB],['Larghezza fra le ruote',RCAB],
+ ['parete anteriore con due finestre',RFIN],['spessore del foro',RFIN],['protezioni dei vetri',RFIN],['una sola finestrella',RPAR],['carbonaia posteriore',RCARB],['solo un bordino',RCARB],['tetto ad arco',RCAB],['circa 1,6 m x 0,6',RCAB],
+ ['parete interna della carboniera',RCARB],['carbone che si affaccia',RCAB],['porta del forno',RCAB],['tubo a U nero',RCAB],['tappi di lavaggio',RCAB],['levetta col pomolo',RCAB],['tubo di rame a sinistra',RCAB],['indicatore',RCAB],['premistoppa',RCAB],['asta orizzontale sotto il prem',RCAB],
+ ['fontana del vapore',RCAB],['manometri',RCAB],['lubrificatore a sinistra',RCAB],['destra: rubinetto del freno',RCAB],['vite d\'inversione',RCAB],['aste verticali con maniglie',RCAB],['tavole del pavimento',RCAB],
+ ['predellino',RPRE],['struttura di supporto',RIG(-9,22)],['acqua e mandata',RIG(0,22)],['asta orizzontale bassa',RIG(0,22)],
+ ['fischio a vapore a campana',RIG(-14,20)],
+ ['estrusione di un profilo',RCIL],['colonna di ammissione',p=>{const q=RCIL(p);return p[1]>330?[q[0],Math.max(q[1],372),q[2]]:q}],['flangia al longherone',RCIL],['canna e rivestimento',RCIL],['fascia di serraggio',RCIL],['fondi: flangia',RCIL],['rubinetti di spurgo',RCIL],['stelo del pistone',RCIL],
+ ['valvola di ritegno',RIG(0,43)],['oliatori con quattro',RIG(0,43)],['tappo tondo sulla caldaia',RIG(0,43)],['tubo di alimentazione del vapore del compressore',p=>[p[0],p[1],zl([[0,0],[105,148],[211,242]],p[2])]],
+ ['serbatoio cilindrico dell\'aria',p=>[p[0],p[1]-11,zl([[0,0],[101,138],[142,165]],p[2])]],
+ ['disegno FS (respingenti',null],['estrusione lungo x',null],['davanti: trave rossa',null],['dietro: trave rossa',null],['con i fianchi diritti',null],['parte bassa stretta',null],['gancio di trazione',null],['condotte del freno sulle testate',null],['respingenti, numeri e trave',null],
+ ['traverse, piastre e caviglie',ZBIN]);
+REGOLE.base=RAUTO;
+Mesh.prototype.mo=function(p){if(this.w){p=this.w(p);if(this.off)p=[p[0]+this.off[0],p[1]+this.off[1],p[2]]}return p};
+Mesh.prototype.v=function(p,n,c,s,u){const R=this.f===false?null:this.f||REG;if(R&&this.q){const a=this.mo(this.q(p)),b=R(a);p=this.mo(p);p=[p[0]+b[0]-a[0],p[1]+b[1]-a[1],p[2]+b[2]-a[2]]}else{p=this.mo(p);if(R)p=R(p)}this.tg.push(TAGI);this.d.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2],s,u?u[0]:-1,u?u[1]:-1)};
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],
  mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
  norm=a=>{const l=Math.hypot(...a)||1;return mul(a,1/l)};
@@ -137,10 +210,10 @@ Mesh.prototype.sweep=function(pts,r,c,s=.6,seg=12,caps=true){if(HQ)seg=Math.roun
  const T=pts.map((p,i)=>norm(sub(pts[Math.min(n-1,i+1)],pts[Math.max(0,i-1)])));
  let N=norm(cross(T[0],Math.abs(T[0][1])<.9?[0,1,0]:[1,0,0]));const R=[];
  for(let i=0;i<n;i++){if(i)N=norm(sub(N,mul(T[i],N[0]*T[i][0]+N[1]*T[i][1]+N[2]*T[i][2])));const B=cross(T[i],N),rr=typeof r=='function'?r(i/(n-1)):r,ring=[];
-  for(let k=0;k<=seg;k++){const a=k/seg*6.28318531,d=add(mul(N,Math.cos(a)),mul(B,Math.sin(a)));ring.push([add(pts[i],mul(d,rr)),d])}R.push(ring)}
+  for(let k=0;k<=seg;k++){const a=k/seg*6.28318531,d=add(mul(N,Math.cos(a)),mul(B,Math.sin(a)));ring.push([add(pts[i],mul(d,rr)),d,pts[i]])}R.push(ring)}const libero=!this.q,V=X=>{if(libero)this.q=()=>X[2];this.v(X[0],X[1],c,s)};
  for(let i=0;i<n-1;i++)for(let k=0;k<seg;k++){const A=R[i][k],Bq=R[i][k+1],Cq=R[i+1][k+1],D=R[i+1][k];
-  this.v(A[0],A[1],c,s);this.v(Bq[0],Bq[1],c,s);this.v(Cq[0],Cq[1],c,s);this.v(A[0],A[1],c,s);this.v(Cq[0],Cq[1],c,s);this.v(D[0],D[1],c,s)}
- if(caps)for(const [i,sg] of[[0,-1],[n-1,1]]){const nn=mul(T[i],sg);for(let k=0;k<seg;k++){this.v(pts[i],nn,c,s);this.v(R[i][k][0],nn,c,s);this.v(R[i][k+1][0],nn,c,s)}}};
+  V(A);V(Bq);V(Cq);V(A);V(Cq);V(D)}
+ if(caps)for(const [i,sg] of[[0,-1],[n-1,1]]){const nn=mul(T[i],sg);if(libero)this.q=()=>pts[i];for(let k=0;k<seg;k++){this.v(pts[i],nn,c,s);this.v(R[i][k][0],nn,c,s);this.v(R[i][k+1][0],nn,c,s)}}if(libero)this.q=null};
 // tubo continuo su una spezzata: gli spigoli diventano curve raccordate (come un tubo piegato vero), senza giunzioni a pezzi
 TAGI=TGN("tubo continuo su una spezzata: gli spigoli diventano curve raccordate (come un tubo piegato vero), senza giunzioni a pezzi");
 Mesh.prototype.tube=function(pts,r,c,s=.5){if(pts.length<3){this.sweep(pts,r,c,s,HQ?10:8);return}
@@ -153,6 +226,8 @@ Mesh.prototype.tube=function(pts,r,c,s=.5){if(pts.length<3){this.sweep(pts,r,c,s
  this.sweep(o2,r,c,s,HQ?10:8)};
 // registro dei tubi per lo strumento "Modifica": di ogni tubo di M e CYB ricorda asse completo (centri degli anelli gia' disegnati, coordinate MONDO), punti di controllo (indici u sull'asse), raggio, colore e i vertici che occupa; non cambia la geometria
 const TUBI=[];let tubIn=false,tubAx=null,tubCap=true;
+// pezzi rigidi spostabili con "Modifica" (respingenti, numeri e condotte posteriori): si ricorda quali vertici della mesh occupano
+const PEZZI=[];function pezzo(name,m,fn,o){const i0=m.d.length;fn();if(o)for(let k=i0;k<m.d.length;k+=12)for(let j=0;j<3;j++)m.d[k+j]+=o[j];PEZZI.push({name,m,i0,i1:m.d.length,off:[0,0,0]})}
 function tubReg(m,kind,pts,r,c,s,fn){if(tubIn||!m.edit)return fn();const i0=m.d.length;tubIn=true;try{fn()}finally{tubIn=false}
  const a=pts[0],z=pts[pts.length-1];if(typeof r=='function'||pts.length<2||(pts.length>6&&Math.hypot(...sub(a,z))<2))return; // niente profili variabili e anelli chiusi (volantini)
  const x=tubAx,u=[0],N=x.length,sg=(m.d.length-i0)/72/(tubCap?N:N-1);
@@ -171,6 +246,15 @@ Mesh.prototype.rivet=function(p,n,c=C.tank,a=2.6,h=1.5,sh=.7){n=norm(n);const R=
  for(let i=0;i<K;i++)for(let j=0;j<S;j++){const A=P(i,j),B=P(i+1,j),D=P(i+1,j+1),E=P(i,j+1);this.v(A[0],A[1],c,sh);this.v(B[0],B[1],c,sh);this.v(D[0],D[1],c,sh);this.v(A[0],A[1],c,sh);this.v(D[0],D[1],c,sh);this.v(E[0],E[1],c,sh)}};
 Mesh.prototype.ball=function(p,r,c,s=.8){const K=HQ?10:6,da=Math.PI/K;for(let i=0;i<K;i++){const a=-1.5708+i*da,b=a+da;
  this.cyl([p[0],p[1]+r*Math.sin(a),p[2]],[p[0],p[1]+r*Math.sin(b)+.01,p[2]],r*Math.cos(a)+.01,r*Math.cos(b)+.01,c,s,10,false)}};
+
+// punti rappresentativi delle primitive per la mappa delle proporzioni: lungo gli assi in cui il pezzo e' piccolo (<30) vale il suo centro
+{const P=Mesh.prototype,con=(k,mk)=>{const f=P[k];P[k]=function(...a){if(this.q||this.f===false)return f.apply(this,a);const q=mk(a);if(!q)return f.apply(this,a);this.q=q;try{return f.apply(this,a)}finally{this.q=null}}},
+  ass=(b)=>{const c=[0,1,2].map(j=>b[j*2+1]-b[j*2]<30?(b[j*2]+b[j*2+1])/2:null);return p=>[c[0]===null?p[0]:c[0],c[1]===null?p[1]:c[1],c[2]===null?p[2]:c[2]]},fis=c=>()=>c;
+ con('box',a=>ass([Math.min(a[0],a[1]),Math.max(a[0],a[1]),Math.min(a[2],a[3]),Math.max(a[2],a[3]),Math.min(a[4],a[5]),Math.max(a[4],a[5])]));
+ con('prism',a=>{const X=a[0].map(p=>p[0]),Y=a[0].map(p=>p[1]);return ass([Math.min(...X),Math.max(...X),Math.min(...Y),Math.max(...Y),Math.min(a[1],a[2]),Math.max(a[1],a[2])])});
+ con('cyl',a=>{if(Math.max(a[2],a[3])>40)return null;const A=a[0],B=a[1],d=sub(B,A),l=d[0]*d[0]+d[1]*d[1]+d[2]*d[2]||1;return p=>((p[0]-A[0])*d[0]+(p[1]-A[1])*d[1]+(p[2]-A[2])*d[2])/l>.5?B:A});
+ con('lathe',a=>Math.max(...a[2].map(q=>q[0]))>40||Math.abs(a[1])<5?null:fis([a[0],Math.min(...a[2].map(q=>q[1])),a[1]]));
+ con('ball',a=>fis(a[0]));con('rivet',a=>fis(a[0]))}
 
 /* ---------- scritte (atlante di texture) ---------- */
 const atlas=document.createElement('canvas');atlas.width=atlas.height=1024;const g=atlas.getContext('2d');
@@ -208,14 +292,14 @@ Mesh.prototype.label=function(c,r,u,t){const n=norm(cross(r,u)),w=[1,1,1];
  [[a,t[0],t[3]],[b,t[2],t[3]],[d,t[2],t[1]],[a,t[0],t[3]],[d,t[2],t[1]],[e,t[0],t[1]]].forEach(q=>this.v(q[0],n,w,.1,[q[1],q[2]]))};
 
 /* ---------- carrozzeria ---------- */
-const M=new Mesh(warp), TR=new Mesh(), RR=new Mesh(warp), GL=new Mesh(warp), CYB=new Mesh(), ED=new Mesh();M.edit=CYB.edit=true; // ED: tubi in modifica
+const M=new Mesh(warp), TR=new Mesh(), RR=new Mesh(warp), GL=new Mesh(warp), CYB=new Mesh(), ED=new Mesh();M.edit=CYB.edit=true;ED.f=false;TR.f=ZBIN; // ED: tubi in modifica
 const rivets=(x0,y0,x1,y1,z,step=17)=>{const L=Math.hypot(x1-x0,y1-y0),n=Math.round(L/step),sg=z<0?-1:1;
  for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;M.rivet([x,y,z-sg],[0,0,sg])}};
 // telaio
 TAGI=TGN("telaio");
 for(const s of[-1,1]){
  // longherone principale: davanti alla sala portante il bordo inferiore risale (Dis. 510696) e lascia vedere lo sterzo sotto
- M.box(-562,900,200,285,s*96,s*112,C.red);M.box(-815,-562,258,285,s*96,s*112,C.red);
+ M.box(-562,900,200,285,s*96,s*112,C.red);M.box(-752,-562,258,285,s*96,s*112,C.red);
 }
 // sala portante: boccola interna (il telaio con l'arco sopra la ruota e' piu' sotto, nella mesh non deformata)
 TAGI=TGN("sala portante: boccola interna (il telaio con l'arco sopra la ruota e' piu' sotto, nella mesh non deformata)");
@@ -223,12 +307,12 @@ for(const s of[-1,1]){const zz=(a,b)=>[Math.min(s*a,s*b),Math.max(s*a,s*b)];
  M.box(-722,-672,80,140,...zz(100,128),C.dk,.5);M.cyl([-697,107,s*126],[-697,107,s*131],14,14,C.dk,.6,16);
  for(const y of[92,128])for(const x of[-714,-680])M.cyl([x,y,s*128],[x,y,s*130],2.6,2.6,C.steel,.8,6)}
 M.box(-440,790,90,200,-70,70,C.blk); M.box(-100,0,200,280,-96,96,C.dk);
-M.box(-810,900,255,285,-96,96,C.dk);
+M.box(-752,900,255,285,-96,96,C.dk);
 // traverse, respingenti e corrimano posteriore: ricostruiti in quote finali dopo la mesh 'axles' (cercare 'TESTATE')
 TAGI=TGN("traverse, respingenti e corrimano posteriore: ricostruiti in quote finali dopo la mesh 'axles' (cercare 'TESTATE')");
 // pedana anteriore e gradino
 TAGI=TGN("pedana anteriore e gradino");
-M.box(-800,-382,278,292,-225,225,C.dk,.5);
+M.box(-800,-345,278,292,-225,225,C.dk,.5);
 // camminamento laterale: la lamiera del praticabile sporge di una decina di cm oltre le casse d'acqua per tutta la loro
 TAGI=TGN("camminamento laterale: la lamiera del praticabile sporge di una decina di cm oltre le casse d'acqua per tutta la loro");
 // lunghezza, dalla pedana anteriore fino alla cabina, con il bordo esterno piegato in giu' (foto della 875 monumentata,
@@ -237,26 +321,26 @@ TAGI=TGN("lunghezza, dalla pedana anteriore fino alla cabina, con il bordo ester
 TAGI=TGN("875.039 di fronte: e' la sottile cornice sotto le casse). Stretto: ci si appoggia un piede tenendosi ai mancorrenti.");
 for(const s of[-1,1]){const zz=(a,b)=>[Math.min(s*a,s*b),Math.max(s*a,s*b)];
  // rientranza (Dis. 528491, pianta, segnalata dall'utente): davanti il camminamento finisce e il bordo rientra con una curva a S fino al filo
- // della pedana (z 225). Curva da x -623 a -573: posizione in scala sulla pianta (centro del cilindro x -483 e traversa x -840); profondita' = larghezza del camminamento
- M.box(-573,470,284,292,...zz(225,247),C.dk,.5);
- M.box(-573,470,281,292,...zz(245,249),C.dk,.5);
- {const N=12,X0=-623,X1=-573,Zo=t=>225+24*(1-Math.cos(Math.PI*t))/2,T=(p,q,r,o)=>{const n=cross(sub(q,p),sub(r,p));if(n[0]*o[0]+n[1]*o[1]+n[2]*o[2]<0)M.tri(p,r,q,C.dk,.5);else M.tri(p,q,r,C.dk,.5)},P=(x,y,z)=>[x,y,s*z];
+ // della pedana (z 225). Curva da x -455 a -385, riletta sulla pianta con la scala corretta (0,8997 unita' per pixel); profondita' = larghezza del camminamento
+ M.box(-385,470,284,292,...zz(225,247),C.dk,.5);
+ M.box(-385,470,281,292,...zz(245,249),C.dk,.5);
+ {const N=12,X0=-455,X1=-385,Zo=t=>225+24*(1-Math.cos(Math.PI*t))/2,T=(p,q,r,o)=>{const n=cross(sub(q,p),sub(r,p));if(n[0]*o[0]+n[1]*o[1]+n[2]*o[2]<0)M.tri(p,r,q,C.dk,.5);else M.tri(p,q,r,C.dk,.5)},P=(x,y,z)=>[x,y,s*z];
   for(let i=0;i<N;i++){const xa=X0+(X1-X0)*i/N,xb=X0+(X1-X0)*(i+1)/N,za=Zo(i/N),zb=Zo((i+1)/N),dz=zb-za,o=[-dz,0,s*(xb-xa)];
    T(P(xa,292,225),P(xa,292,za),P(xb,292,zb),[0,1,0]);T(P(xa,292,225),P(xb,292,zb),P(xb,292,225),[0,1,0]);
    T(P(xa,284,225),P(xa,284,za),P(xb,284,zb),[0,-1,0]);T(P(xa,284,225),P(xb,284,zb),P(xb,284,225),[0,-1,0]);
    T(P(xa,281,za),P(xb,281,zb),P(xb,292,zb),o);T(P(xa,281,za),P(xb,292,zb),P(xa,292,za),o);
    T(P(xa,281,za-4),P(xb,281,zb-4),P(xb,281,zb),[0,-1,0]);T(P(xa,281,za-4),P(xb,281,zb),P(xa,281,za),[0,-1,0])}}
- for(let x=-560;x<460;x+=40)M.rivet([x,288,s*249],[0,0,s],C.dk,2,1.2)}
+ for(let x=-370;x<460;x+=40)M.rivet([x,288,s*249],[0,0,s],C.dk,2,1.2)}
 // lamiera a rombi della pedana (modellino_02 e modellino_01: rilievi piccoli e fitti a rombo, file sfalsate; prima erano quadretti larghi in griglia).
 // Rombi lunghi 8 mm in x e larghi 5 in z, passo 11 x 7, ogni fila spostata di mezzo passo; misure STIMATE sulla densita' vista nel modellino
 {const rh=(cx,cz)=>{const a=4,b=2.5,k=.7,y0=292,y1=293.3,lo=[[cx-a,y0,cz],[cx,y0,cz+b],[cx+a,y0,cz],[cx,y0,cz-b]],hi=lo.map(p=>[cx+(p[0]-cx)*k,y1,cz+(p[2]-cz)*k]),
   T=(p,q,r,o)=>{const n=cross(sub(q,p),sub(r,p));if(n[0]*o[0]+n[1]*o[1]+n[2]*o[2]<0)M.tri(p,r,q,C.tank,.8);else M.tri(p,q,r,C.tank,.8)};
   T(hi[0],hi[1],hi[2],[0,1,0]);T(hi[0],hi[2],hi[3],[0,1,0]);
   for(let i=0;i<4;i++){const j=(i+1)%4,o=[(lo[i][0]+lo[j][0])/2-cx,0,(lo[i][2]+lo[j][2])/2-cz];T(lo[i],lo[j],hi[j],o);T(lo[i],hi[j],hi[i],o)}};
- let r=0;for(let z=125;z<221;z+=7,r++)for(let x=-788+(r%2)*5.5;x<-386;x+=11)for(const s of[-1,1])rh(x,s*z)}
+ let r=0;for(let z=125;z<221;z+=7,r++)for(let x=-788+(r%2)*5.5;x<-358;x+=11)for(const s of[-1,1])rh(x,s*z)}
 {const xf=warp([-800,400,0])[0],ux=y=>{let x=xf;for(let i=0;i<40;i++)x+=xf-warp([x,y,0])[0];return x},poly=[];
- for(let y=470;y>=292;y-=8)poly.push([ux(y),y]);M.prism([[ux(292),292],[-680,292],[-680,470],...poly.slice(0,-1)],-105,105,C.blk);
- for(let z=-90;z<=90;z+=30){M.rivet([ux(305),305,z],[-1,0,0]);M.rivet([ux(370),370,z],[-1,0,0])}}
+ for(let y=470;y>=292;y-=8)poly.push([ux(y),y]);// Dis. 528491: la pedana comincia a x -752; davanti, dietro la trave rossa, c'e' un ripiano piu' basso (y 285) chiuso da una lamiera verticale
+ NUOVO(M,()=>{M.box(-756,-750,283,384,-145,145,C.blk);M.box(-840,-752,279,285,-233,233,C.dk,.5);for(let z=-132;z<=132;z+=24){M.rivet([-756,293,z],[-1,0,0]);M.rivet([-756,374,z],[-1,0,0])}})}
 
 // caldaia e camera a fumo
 TAGI=TGN("caldaia e camera a fumo");
@@ -320,25 +404,18 @@ TAGI=TGN("valvola sopra il raccordo a T, con cappello traforato (probabile valvo
 {const XV=-546.8;M.lathe(XV,0,[[10,678],[10,697.6],[18,697.6],[18,701.8],[19.6,702.6],[20.6,706],[20.6,733],[19.6,736],[17.5,737],[13.4,737],[13.4,741],[0,741]],C.blk,.6);
  M.lathe(XV,0,[[10.5,740.5],[10.5,749],[11,759.5],[11.8,759.5],[11.8,761.5],[8.4,761.5],[8.4,765.7],[0,765.7]],C.brass,.7);
  for(let i=0;i<6;i++){const a=i*Math.PI/3,c=Math.cos(a),s=Math.sin(a);M.box(XV+c*8.2-1,XV+c*8.2+1,762.5,765.8,s*8.2-1,s*8.2+1,C.coal,.2)}}
-// gruppo di rubinetti sulla caldaia appena dietro la piastra tubiera (Dis. 528491, vista laterale): raccordo che sale dal fasciame, asse orizzontale con due
-// volantini visti di taglio e leva curva all'estremita' posteriore. Funzione NON chiara dal disegno; colori stimati
-TAGI=TGN("rubinetti con due volantini e leva sulla caldaia dietro la camera a fumo (Dis. 528491: funzione non chiara)");
-{const y=708;M.cyl([-481.5,676,0],[-481.5,697,0],4.5,4.5,C.brass,.7,12);M.cyl([-481.5,697,0],[-481.5,y,0],3.2,3.2,C.brass,.7,10);
- M.cyl([-494.4,y,0],[-455.7,y,0],3,3,C.brass,.7,10);for(const x of[-486.5,-476.5])M.cyl([x,y-5,0],[x,y+5,0],5.5,5.5,C.brass,.7,12);
- for(const x of[-490.1,-472.9]){const P=[];for(let i=0;i<=16;i++){const a=i/16*6.2832;P.push([x,y+12*Math.sin(a),12*Math.cos(a)])}M.tube(P,1.5,C.dk,.6);
-  for(let i=0;i<3;i++){const a=i*2.0944;M.tube([[x,y,0],[x,y+11*Math.sin(a),11*Math.cos(a)]],1.1,C.dk,.6)}M.cyl([x-2,y,0],[x+2,y,0],2.6,2.6,C.dk,.6,8)}
- M.ball([-455.7,y,0],3.4,C.brass,.7);M.tube([[-455.7,y,0],[-450,703,0],[-445,700,0],[-443,712,0],[-444,720,0]],1.8,C.dk,.6);M.ball([-444,721,0],2.6,C.dk,.6)}
+// gruppo di rubinetti dietro la camera a fumo tolto su indicazione dell'utente
 // camino
 TAGI=TGN("camino");
-M.lathe(-645,0,[[60,665],[42,690],[33,705],[31,740],[36,742],[36,752],[29,755],[36,865],[43,866],[43,885],[28,886]],C.blk);
-M.cyl([-645,886,0],[-645,887,0],27,27,C.coal,0);
+// profilo del Dis. 528491 (laterale e frontale): svasatura sulla camera a fumo, strozzatura r 47 a y 770, tronco di cono fino a r 56 in cima (y 950), orlo sottile; niente testata larga
+NUOVO(M,()=>{M.lathe(-629,0,[[80,684],[77,706],[67,722],[57,738],[50,754],[47.3,770],[49.5,770.5],[49.5,776],[47.6,776.5],[55.5,943],[57.5,943.5],[57.5,950],[53,950.5]],C.blk);M.cyl([-629,950.2,0],[-629,950.8,0],53,53,C.coal,0,28)});
 // duomo sabbiera e duomo vapore
 TAGI=TGN("duomo sabbiera e duomo vapore");
 // altezze dei duomi abbassate sul disegno d'insieme 528491 (duomo vapore piu' basso del camino, sabbiera ~850 sopra il binario)
 TAGI=TGN("altezze dei duomi abbassate sul disegno d'insieme 528491 (duomo vapore piu' basso del camino, sabbiera ~850 sopra il binario)");
-M.lathe(-227,0,[[78,590],[78,672],[69,684],[66,702],[66,772],[64,788],[58,801],[48,811],[34,818],[16,822],[2,823]].map(([r,y])=>[r,y-18*Math.max(0,Math.min(1,(y-702)/86))]),C.blk);
+NUOVO(M,()=>M.lathe(-207,0,[[92,640],[92,680],[86,694],[80.5,708],[78.5,722],[78.5,812],[77,822],[72.5,832],[65,840],[55,845],[42,847.5],[20,848.5],[2,849]],C.blk)); // Dis. 528491: Ø 700, fianchi dritti fino a y 812, spigolo tondo, cima quasi piatta
 // duomo vapore (foto 875 reali): cilindro dritto fino alla caldaia, senza gradino ne' fascia; la giuntura e' un raccordo concavo continuo che segue la linea di intersezione con il fasciame
-M.lathe(100,0,[[87,590],[87,846],[85,864],[80,879],[71,891],[57,900],[38,906],[18,909],[2,910]].map(([r,y])=>[r,y-27*Math.max(0,Math.min(1,(y-690)/174))]),C.blk);
+NUOVO(M,()=>M.lathe(150,0,[[94,640],[94,905],[92.5,917],[88,928],[80.5,937],[70,943.5],[57,946.5],[30,947.8],[2,948]],C.blk)); // Dis. 528491: Ø 840, spigolo tondo, cima piatta a y 948
 TAGI=TGN("raccordo concavo alla base del duomo vapore (foto 875 reali): segue la sella tra cilindro e caldaia");
 {const FX=100,r0=87,w=9,h=16,N=72,K=8,pt=(th,t)=>{const ph=Math.min(1,Math.max(0,t))*Math.PI/2,r=r0+w*(1-Math.cos(ph)),z=r*Math.sin(th);
   return[FX+r*Math.cos(th),BY+Math.sqrt(114*114-z*z)+h*(1-Math.sin(ph))-(ph>1.55?1.5:0),z]};
@@ -370,8 +447,6 @@ M.cyl([-227,803,0],[-227,810,0],32,30,C.blk,.6,28);M.cyl([-227,810,0],[-227,812,
 // l'orecchio sul bordo e il perno comune lungo z. Misure STIMATE (la foto e' piccola).
 for(const z0 of[-13,5]){const z1=z0+8;M.box(-214,-198,812,814,z0,z1,C.blk,.6);M.box(-198,-193,804,815,z0,z1,C.blk,.6);M.cyl([-196,815,z0],[-196,815,z1],2.6,2.6,C.blk,.6,10)}
 M.cyl([-196,815,-15],[-196,815,15],1.2,1.2,C.steel,.8,8);
-for(const s of[-1,1]){M.prism([[-252,664],[-202,664],[-219,752],[-235,752]],s*54,s*66,C.gray,.6);
-}
 // ---- ottoni e tubazioni (da foto laterale, foto dall'alto e disegni Roco) ----
 TAGI=TGN("---- ottoni e tubazioni (da foto laterale, foto dall'alto e disegni Roco) ----");
 const BR=.7;
@@ -549,20 +624,37 @@ for(const s of[-1,1]){
   // ultimo pezzo: tubo rastremato (cono) che si orienta verso il centro del binario
   {const a=[X(45),45,s*114],b=[xe,20,s*150];M.cyl(a,b,3.4,2.3,C.blk,.7,14);M.cyl(b,[b[0]+.3,b[1]-.5,b[2]+s*.4],2.3,2.2,[.02,.02,.02],.3,14)}
   M.cyl([X2(190),190,s*112],[X2(190),206,s*112],5.2,5.2,C.brass,BR,10)}
- // gruppo valvole della sabbiera (Dis. 528491, vista laterale e frontale): corpo fuso a trapezio arrotondato imbullonato al fianco del duomo, foro tondo in alto,
-TAGI=TGN("gruppo valvole della sabbiera (Dis. 528491, vista laterale e frontale): corpo fuso a trapezio arrotondato imbullonato al fianco de");
- // due valvole esagonali in basso da cui partono i tubi, due piastrine quadre con asola ai lati (misure ricavate dal disegno, sporgenza stimata)
-TAGI=TGN("due valvole esagonali in basso da cui partono i tubi, due piastrine quadre con asola ai lati (misure ricavate dal disegno, sporgen");
+ // lanciasabbia Leach (Dis. FS 51084, gruppi 875-880, vista di fronte): flangia a sei lobi curvata sul duomo, corpo a triangolo arrotondato (base 270 mm),
+TAGI=TGN("lanciasabbia Leach (Dis. FS 51084, gruppi 875-880): flangia a sei lobi sul duomo, corpo a triangolo arrotondato con mozzo e dado esagonale");
+ // mozzo con dado esagonale (60 mm) sul perno della leva, leva interna con due fori, blocchetto in basso. Scala 1,61 px/mm del disegno x 0,2232 = 0,1386 unita'/px,
+TAGI=TGN("leva interna con due fori e blocchetto in basso (Dis. 51084); sporgenza tenuta come prima per non spostare leva e tubi");
  {const x0=-227,zz=(a,b)=>[Math.min(s*a,s*b),Math.max(s*a,s*b)],zs=v=>s*v;
-  // contorno arrotondato (Dis. 528491 vista laterale: trapezio con gli spigoli molto arrotondati in alto e arrotondati in basso; modellino_03: sagoma a goccia).
-  // Stessi ingombri di prima (perno della leva a 708 e tubi sotto il corpo restano dove sono): cambiano solo gli spigoli. Raggi STIMATI sul disegno.
   const rnd=(P,R)=>{const o=[];P.forEach((p,i)=>{const a=P[(i+P.length-1)%P.length],c=P[(i+1)%P.length],r=R[i],u=[a[0]-p[0],a[1]-p[1]],w=[c[0]-p[0],c[1]-p[1]],lu=Math.hypot(...u),lw=Math.hypot(...w);
    u[0]/=lu;u[1]/=lu;w[0]/=lw;w[1]/=lw;const h=Math.acos(Math.max(-1,Math.min(1,u[0]*w[0]+u[1]*w[1])))/2,d=r/Math.tan(h),A=[p[0]+u[0]*d,p[1]+u[1]*d],B=[p[0]+w[0]*d,p[1]+w[1]*d];
    for(let k=0;k<=5;k++){const t=k/5,q=[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t],m=[(A[0]+B[0])/2-p[0],(A[1]+B[1])/2-p[1]],lm=Math.hypot(...m),cx=p[0]+m[0]/lm*r/Math.sin(h),cy=p[1]+m[1]/lm*r/Math.sin(h),lq=Math.hypot(q[0]-cx,q[1]-cy);o.push([cx+(q[0]-cx)*r/lq,cy+(q[1]-cy)*r/lq])}});return o};
-  M.prism(rnd([[x0-43,648],[x0+43,648],[x0+40,672],[x0+27,712],[x0+16,727],[x0-16,727],[x0-27,712],[x0-40,672]],[5,5,4,6,9,9,6,4]),...zz(68,92),C.blk,.6);
-  M.prism(rnd([[x0-36,652],[x0+36,652],[x0+34,672],[x0+23,709],[x0+13,722],[x0-13,722],[x0-23,709],[x0-34,672]],[4,4,3,5,7,7,5,3]),...zz(92,97),C.dk,.7);
-  // niente triangolo in rilievo e niente valvoline d'ottone sulla faccia: ci sono solo sul modellino, non sulla locomotiva vera (indicazione dell'utente)
-  M.cyl([x0,708,zs(97)],[x0,708,zs(101)],8,8,C.dk,.7,16);M.cyl([x0,708,zs(101)],[x0,708,zs(101.6)],3.4,3.4,[.02,.02,.02],.3,10);
+  // centrato sul perno della leva (y 708, che resta dov'era). Sporgenza dal duomo tenuta come prima (non dal disegno) per non spostare leva esterna e tubi.
+  const dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],RF=78,W=(dx,y,r)=>[x0+r*Math.sin(dx/RF),y,s*r*Math.cos(dx/RF)],
+   Qo=(a,b,c,d,dir,col,sh)=>{const n=cross(sub(b,a),sub(c,a));dt(n,dir)<0?M.quad(a,d,c,b,col,sh):M.quad(a,b,c,d,col,sh)};
+  // flangia: piastra curvata sul raggio del duomo (r 64 dentro, faccia a r 84), contorno per i centri dei lobi, sei lobi con dado
+  {const P0=[[-20.8,723],[20.8,723],[43.2,692.1],[45.9,651.9],[42,647],[-42,647],[-45.9,651.9],[-43.2,692.1]],P=[],CC=[0,690];
+   P0.forEach((p,i)=>{const q=P0[(i+1)%P0.length],n=Math.max(1,Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/2));for(let k=0;k<n;k++)P.push([p[0]+(q[0]-p[0])*k/n,p[1]+(q[1]-p[1])*k/n])});
+   const N=8,ri=64,ro=84;
+   for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];
+    for(let j=0;j<N;j++){const a=j/N,b=(j+1)/N,g=(u,t)=>[CC[0]+(u[0]-CC[0])*t,CC[1]+(u[1]-CC[1])*t];
+     for(const [r,sg] of[[ro,1],[ri,-1]]){const A=g(p,a),B=g(q,a),Cc=g(q,b),D=g(p,b),m=W((A[0]+Cc[0])/2,(A[1]+Cc[1])/2,r),dir=sub(m,[x0,m[1],0]).map(v=>v*sg);
+      Qo(W(...A,r),W(...B,r),W(...Cc,r),W(...D,r),dir,C.blk,.6)}}
+    const m1=W((p[0]+q[0])/2,(p[1]+q[1])/2,74),m0=W(CC[0],CC[1],74),dir=sub(m1,m0);Qo(W(...p,ri),W(...q,ri),W(...q,ro),W(...p,ro),dir,C.blk,.6)}
+   for(const [dx,y] of[[-20.8,722.4],[20.8,722.4],[43.2,692.1],[-43.2,692.1],[45.9,651.9],[-45.9,651.9]]){M.cyl(W(dx,y,ri),W(dx,y,ro),4.4,4.4,C.blk,.6,14);M.cyl(W(dx,y,ro),W(dx,y,ro+2.6),3.4,3.4,C.dk,.7,6)}}
+  // corpo a triangolo arrotondato: base 270 mm (spigoli a +-30,5 e y 669,6, fondo a y 661,6), in cima un arco di raggio 10,4 attorno al mozzo
+  {const arc=[];for(let k=0;k<=10;k++){const a=(26.2+k*12.76)*Math.PI/180;arc.push([x0+10.4*Math.cos(a),708+10.4*Math.sin(a)])}
+   const T=[[x0-24.5,661.6],[x0+24.5,661.6],[x0+30.5,669.6],...arc,[x0-30.5,669.6]],R=T.map((p,i)=>i==0||i==1?5:i==2||i==T.length-1?4:.01);
+   M.prism(rnd(T,R),...zz(76,92),C.blk,.6)}
+  // mozzo: collare (r 9,4) e dado esagonale da 60 mm sul perno della leva esterna
+  M.cyl([x0,708,zs(92)],[x0,708,zs(95)],9.4,9.4,C.dk,.7,20);M.cyl([x0,708,zs(95)],[x0,708,zs(101)],7.7,7.7,C.dk,.7,6);M.cyl([x0,708,zs(101)],[x0,708,zs(101.6)],3.4,3.4,[.02,.02,.02],.3,10);
+  // leva interna (22 mm, in alto 55 mm) con due fori, e blocchetto in basso che la porta fino alla flangia
+  M.prism([[x0-6.1,703],[x0-2.45,686],[x0-2.45,665],[x0+2.45,665],[x0+2.45,686],[x0+6.1,703]],...zz(92,93.4),C.dk,.7);
+  for(const y of[687.2,681])M.cyl([x0,y,zs(93.4)],[x0,y,zs(93.7)],1.7,1.7,[.02,.02,.02],.3,10);
+  M.box(x0-6.6,x0+6.6,656,665,...zz(80,93),C.dk,.6);
   // collettori 1 (schizzo dell'utente): bocchettoni neri attaccati direttamente al bordo del duomo (niente piastre), da cui escono due tubi NERI che scendono verso l'interno;
   // solo nella giunzione con i tubi che escono da sotto la cassetta c'e' una braga in ottone (percorso STIMATO sullo schizzo)
   for(const k of[-1,1]){const th=Math.atan2(58,65),sn=k*Math.sin(th),cs=Math.cos(th),Pt=(r,y)=>[x0+sn*r,y,cs*r];
@@ -579,12 +671,22 @@ TAGI=TGN("due valvole esagonali in basso da cui partono i tubi, due piastrine qu
    ZR=zr(xw);
    // leva: il perno e' nel foro tondo in alto sulla cassetta; da li' la leva scende dritta (in vista laterale verticale) fino alla forcella
    M.cyl([x0,708,zs(101.6)],[x0,708,zs(110.5)],2.4,2.4,C.steel,.8,10);{const A=inv2(...P);M.ball([A[0],A[1],s*(A[2]+9)],3.4,C.dk,.7)}
-   Lw([xw,P[1],P[2]+9],[xw,YW+9,ZR+4.9],2.6); // scostata in fuori (+6 in alto, +4.9 in basso, sulla piastrina esterna) per lasciar passare il tubo orizzontale
-   // forcella modesta: due piastrine ai lati dell'occhio dell'asta, perno con testa
-   Bw(xw,YW+7,YW+11,ZR-4.9,ZR+4.9,3);for(const k of[-1,1])Bw(xw,YW-6,YW+9,ZR+k*2.9,ZR+k*4.9,2.5);
-   {const A=inv2(xw,YW,ZR-5.6),B=inv2(xw,YW,ZR+5.6),H=inv2(xw,YW,ZR+6.6),G=inv2(xw,YW,ZR+4.9);M.cyl([A[0],A[1],s*A[2]],[B[0],B[1],s*B[2]],1.1,1.1,C.steel,.8,8);M.cyl([G[0],G[1],s*G[2]],[H[0],H[1],s*H[2]],2.1,2.1,C.steel,.8,8)}
+   const ZF=ZR+4.9; // centro della forcella sotto la leva (la leva resta scostata in fuori di 4,9 per lasciar passare il tubo orizzontale)
+   Lw([xw,P[1],P[2]+9],[xw,YW+11,ZF],2.6);
+   // forcella della leva (Dis. FS 51084, vista di fianco, misure in mm x 0,2232): due guance da 10 mm con luce di 17, occhi tondi (diametro 56) attorno al perno,
+   // in alto un arco (raggio esterno 18,5, interno 8,5) che le unisce e riceve la leva; perno da 18 mm, lungo 50, con testa da 30 da un lato e rondella dall'altro;
+   // tra le guance l'occhio dell'asta. Larghezza delle guance in vista di fronte STIMATA.
+   {const A=inv2(xw,YW,ZF),a0=A[0],a1=A[1],a2=A[2],Z=v=>s*(a2+v),dt=(u,v)=>u[0]*v[0]+u[1]*v[1]+u[2]*v[2],
+    Qo=(p,q,r,w,dir)=>{const n=cross(sub(q,p),sub(r,p));dt(n,dir)<0?M.quad(p,w,r,q,C.dk,.65):M.quad(p,q,r,w,C.dk,.65)},
+    zr2=(u,v)=>[Math.min(Z(u),Z(v)),Math.max(Z(u),Z(v))],ro=4.13,ri=1.9,hc=6.9,xa=3.6,ar=(g,r,x)=>[x,a1+hc+r*Math.sin(g),Z(r*Math.cos(g))];
+    for(const k of[-1,1]){const u=k*ri,v=k*ro;M.cyl([a0,a1,Z(u)],[a0,a1,Z(v)],6.25,6.25,C.dk,.65,22);M.prism([[a0-6.25,a1],[a0+6.25,a1],[a0+xa,a1+hc],[a0-xa,a1+hc]],...zr2(u,v),C.dk,.65)}
+    for(let i=0;i<12;i++){const g0=i*Math.PI/12,g1=(i+1)*Math.PI/12;
+     for(const [r,sg] of[[ro,1],[ri,-1]]){const c=ar((g0+g1)/2,r,a0),dir=sub(c,[a0,a1+hc,Z(0)]).map(w=>w*sg);Qo(ar(g0,r,a0-xa),ar(g1,r,a0-xa),ar(g1,r,a0+xa),ar(g0,r,a0+xa),dir)}
+     for(const sx of[-1,1])Qo(ar(g0,ri,a0+sx*xa),ar(g1,ri,a0+sx*xa),ar(g1,ro,a0+sx*xa),ar(g0,ro,a0+sx*xa),[sx,0,0])}
+    M.cyl([a0,a1,Z(-1.85)],[a0,a1,Z(1.85)],4.2,4.2,C.dk,.7,16); // occhio dell'asta
+    M.cyl([a0,a1,Z(-5.3)],[a0,a1,Z(5.3)],2,2,C.steel,.8,12);M.cyl([a0,a1,Z(4.13)],[a0,a1,Z(5.2)],3.35,3.35,C.steel,.8,16);M.cyl([a0,a1,Z(-5.2)],[a0,a1,Z(-4.13)],2.9,2.9,C.steel,.8,14)}
    // asta: orizzontale a quota mondo 649, a ~11 mm dal fasciame, fino dentro la cabina
-   {const xs=[];for(let x=xw;x<xcab+25;x+=100)xs.push(x);xs.push(xcab+25);prun(s,xs.map(x=>inv2(x,YW,zr(x))),2.2,C.dk)}
+   {const xs=[];for(let x=xw;x<xcab+25;x+=100)xs.push(x);xs.push(xcab+25);prun(s,xs.map((x,i)=>inv2(x,YW,i?zr(x):ZF)),2.2,C.dk)} // parte dall'occhio dentro la forcella
    // 3 supporti equidistanti tra la leva e la parete della cabina
    for(const k of[1,2,3]){const x=xw+(xcab-xw)*k/4,p=inv2(x,YW,zr(x));clip(p[0],p[1],p[2],s)}}
  }}
@@ -666,13 +768,13 @@ TAGI=TGN("coperture dei tubi del vapore, dritte e allineate alla cassa del vapor
 // profilo dal Dis. 528491 ingrandito (vista frontale sezionata, contorno esterno del tubo del vapore e della sua copertura): verticale solo in basso,
 // poi piega dolce e sale quasi in diagonale fino al fianco della camera a fumo. Quote: altezze in scala col disegno (asse caldaia - praticabile),
 // distanza dall'asse in proporzione, con il piede tenuto a z 174 come prima; curva morbida (Catmull-Rom) tra i punti letti; la cima finisce dentro la caldaia.
-for(const s of[-1,1]){const XC=-483,w=31,K=[[600,100],[565,126.3],[483,148.7],[412,165.6],[346,172.6],[286,174]],el=[],Pk=i=>K[Math.max(0,Math.min(K.length-1,i))];
- for(let i=0;i<K.length-1;i++)for(let k=0;k<4;k++){const t=k/4,a=Pk(i-1),b=Pk(i),c=Pk(i+1),d=Pk(i+2);el.push([0,1].map(j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t)))}
- const prof=[...el,K[K.length-1]].map(([y,z])=>[y,z,ux(XC-w,y),ux(XC+w,y)]);
- for(let i=0;i<prof.length-1;i++){const [y0,z0,a0,b0]=prof[i],[y1,z1,a1,b1]=prof[i+1],
-  A=[a0,y0,s*z0],B=[b0,y0,s*z0],D=[a1,y1,s*z1],E=[b1,y1,s*z1],t=a=>[a[0],a[1],a[2]-s*74];
+// rifatte con le proporzioni nuove: contorno letto sulla sezione frontale (y, z): esce dalla camera a fumo a y ~620 e finisce verticale a z 220 sul praticabile
+NUOVO(M,()=>{for(const s of[-1,1]){const XC=-483,w=31,K=[[655,112],[619,150],[562,172],[516,194],[469,212],[425,219],[380,220]],el=[],Pk=i=>K[Math.max(0,Math.min(K.length-1,i))];
+ for(let i=0;i<K.length-1;i++)for(let k=0;k<6;k++){const t=k/6,a=Pk(i-1),b=Pk(i),c=Pk(i+1),d=Pk(i+2);el.push([0,1].map(j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t)))}
+ el.push(K[K.length-1]);
+ for(let i=0;i<el.length-1;i++){const [y0,z0]=el[i],[y1,z1]=el[i+1],A=[XC-w,y0,s*z0],B=[XC+w,y0,s*z0],D=[XC-w,y1,s*z1],E=[XC+w,y1,s*z1],t=a=>[a[0],a[1],a[2]-s*84];
   M.quad(A,B,E,D,C.blk,.75);M.quad(t(A),t(D),t(E),t(B),C.blk,.6);M.quad(A,D,t(D),t(A),C.blk,.6);M.quad(B,t(B),t(E),E,C.blk,.6)}
- M.box(ux(XC-38,292),ux(XC+38,292),284,300,Math.min(s*96,s*178),Math.max(s*96,s*178),C.dk,.6)}
+ M.box(XC-38,XC+38,376,389,Math.min(s*139,s*226),Math.max(s*139,s*226),C.dk,.6)}});
 // tubo di rame sul fianco destro della camera a fumo (video della 880.001, foto della 875.039; nel modellino non c'e'):
 TAGI=TGN("tubo di rame sul fianco destro della camera a fumo (video della 880.001, foto della 875.039; nel modellino non c'e'):");
 // parte da un rubinetto davanti alla cassa, corre in avanti, scende davanti e si divide verso l'anello frontale e verso il praticabile
@@ -775,11 +877,10 @@ TAGI=TGN("pareti ai lati dell'ingresso con l'intaglio a C (specchiato tra bordo 
   M.box(631,686,285,505,z0,z1,C.blk);
   M.prism([[686,285],[706,285],[706,yb],...A(695,yb+9,9,-PI/2,-PI)],z0,z1,C.blk);
   M.prism([[686,505],...A(695,yt-9,9,PI,PI/2),[706,yt],[706,505]],z0,z1,C.blk);
-  M.prism([[826,285],[950,285],[1016,505],[826,505]],z0,z1,C.blk);
+  M.prism([[826,285],[881,285],[881,505],[826,505]],z0,z1,C.blk);NUOVO(M,()=>M.prism([[862,353],[960,353],[1013,575],[862,575]],s>0?290:-301,s>0?301:-290,C.blk)); // Dis. 528491: carbonaia alta 2580 mm dal ferro
   M.prism([[826,285],...A(817,yb+9,9,0,-PI/2),[806,yb],[806,285]],z0,z1,C.blk);
   M.prism([[826,505],[806,505],[806,yt],...A(817,yt-9,9,PI/2,0)],z0,z1,C.blk);}
- M.box(881,960,505,725,z0,z1,C.blk);
- M.prism([[960,505],[1016,505],[1043,595],[960,595]],z0,z1,C.blk);
+ M.box(881,947,484,725,z0,z1,C.blk);
  // apertura ad angoli tondi e collare di lamiera sporgente con le due finestre nei fianchi
 TAGI=TGN("apertura ad angoli tondi e collare di lamiera sporgente con le due finestre nei fianchi");
  {const kt=34,kb=34,kr=34,PI=Math.PI,arc=(cx,cy,a0,a1,m=0,k=kt)=>{const q=[];for(let i=0;i<=10;i++){const t=a0+(a1-a0)*i/10;q.push([cx+(k-m)*Math.cos(t),cy+(k-m)*Math.sin(t)])}return q};
@@ -813,8 +914,8 @@ TAGI=TGN("davanti a ogni intaglio a C un palo con palletta, raccordato all'arco 
   M.box(xp-6,xp+6,287,295,Math.min(z-6,z+6),Math.max(z-6,z+6),C.blk,.6);
   }
  rivets(478,295,478,525,s*221,20);
- M.label([560,433,s*221.5],[s*42,0,0],[0,26,0],T.num);
- M.label([890,330,s*221.5],[s*56,0,0],[0,22,0],T.peso);
+ M.label([560,433,s*222],[s*42,0,0],[0,26,0],T.num);
+ M.label([890,330,s*222],[s*56,0,0],[0,22,0],T.peso);
 }
 // pavimento in tavole; dietro, contro la parete della carbonaia, il pavimento e' ribassato (video della 880.001 a Primolano):
 TAGI=TGN("pavimento in tavole; dietro, contro la parete della carbonaia, il pavimento e' ribassato (video della 880.001 a Primolano):");
@@ -956,7 +1057,7 @@ TAGI=TGN("porta del forno: due ante lisce di lamiera nera che scorrono di lato, 
   M.tube([[548,350,81],[548,350,56],[548,296,56]],1.8,dk2,.6)}
  // due grossi tubi neri che scendono ai lati della porta e piegano in fuori al piede
 TAGI=TGN("due grossi tubi neri che scendono ai lati della porta e piegano in fuori al piede");
- for(const [z,px] of[[102,270],[-89,875]]){const s=Math.sign(z);M.tube([[548,497,z],[548,350,z],[552,330,z+s*2],[566,316,z+s*4],[580,312,z+s*6]],8,C.blk,.7);M.cyl([576,312,z+s*6],[584,312,z+s*6],10,10,C.blk,.6,14)}
+ // (tolti su indicazione dell'utente: non esistono sulla macchina vera)
  // tubo a U nero: sale a sinistra, attraversa sopra la porta e scende a destra
 TAGI=TGN("tubo a U nero: sale a sinistra, attraversa sopra la porta e scende a destra");
  M.tube([[548,294,127],[548,500,127],[550,512,118],[552,514,100],[552,514,-80],[552,508,-100],[552,494,-112],[552,294,-114]],4,C.blk,.7);
@@ -985,24 +1086,35 @@ TAGI=TGN("premistoppa del regolatore in cima e leva del regolatore: barra in dia
  // asta orizzontale sotto il premistoppa con levetta rossa all'estremita' destra
 TAGI=TGN("asta orizzontale sotto il premistoppa con levetta rossa all'estremita' destra");
  M.tube([[550,596,19],[550,596,-84]],1.6,dk2,.7);M.tube([[550,596,-84],[552,558,-83]],1.6,dk2,.7);M.cyl([552,566,-83],[552,556,-83],3,3,red,.45,8);
- // fontana del vapore in ottone in alto a sinistra: corpo, due volantini rossi (iniettori), valvoline sopra, uscite sotto
-TAGI=TGN("fontana del vapore in ottone in alto a sinistra: corpo, due volantini rossi (iniettori), valvoline sopra, uscite sotto");
- {const z=80,br=[.6,.48,.2];M.box(549,563,612,682,z-10,z+10,br,.7);M.cyl([557,684,z],[557,700,z],5,5,C.brass,.9,10);
-  hw(572,655,111,12,red);hw(572,655,57,12,red);M.tube([[557,655,94],[566,655,111]],3,C.brass,.9);M.tube([[557,655,66],[566,655,57]],3,C.brass,.9);
-  for(const [y,zz] of[[718,80],[690,80]]){M.cyl([557,y-6,zz],[557,y+4,zz],3,3,C.brass,.9,8);M.box(553,561,y+4,y+6,zz-7,zz+7,red,.45)}
-  for(const dz of[-8,8])M.cyl([557,610,z+dz],[557,598,z+dz],4.5,4.5,C.brass,.9,10);
-  M.tube([[557,700,z],[552,712,60],[548,716,40]],2.4,copper,.85)}
- // lubrificatore a gocce: tre bottigliette di vetro su un blocco con tre pomoli rossi, tubetti di rame che scendono
-TAGI=TGN("lubrificatore a gocce: tre bottigliette di vetro su un blocco con tre pomoli rossi, tubetti di rame che scendono");
- {for(const z of[106,92,78]){M.cyl([552,588,z],[552,604,z],4.6,4.6,C.glass,1);M.cyl([552,604,z],[552,607,z],2.6,2.6,C.brass,.9,8);
-   M.cyl([556,565,z],[562,565,z],4,4,red,.45,10);M.tube([[552,560,z],[552,540,z+4],[548,500,z+8]],1.3,copper,.85)}
-  M.box(544,556,574,588,72,112,C.blk,.6);M.box(544,556,558,574,72,112,dk2,.6)}
- // quadro dei manometri sopra il fondo: lastra nera con quattro strumenti e un tamburo nero (tachigrafo) a destra
-TAGI=TGN("quadro dei manometri sopra il fondo: lastra nera con quattro strumenti e un tamburo nero (tachigrafo) a destra");
- M.box(536,544,678,732,-32,70,C.blk,.5);
- for(const [z,y] of[[57,711],[33,711],[10,711],[-17,713]]){M.cyl([544,y,z],[551,y,z],15,15,C.brass,.9,24);M.label([552,y,z],[0,0,-12.5],[0,12.5,0],T.dial)}
- M.box(544,550,698,728,-30,-4,C.blk,.5);M.cyl([546,690,-34],[546,690,-72],14,14,C.blk,.55,18);
- M.tube([[540,732,8],[540,800,8]],1.4,dk2,.7);
+ // FONDO CALDAIA dal Dis. FS 568863 (gr. 880 dal n. 013, "Insieme delle condutture", vista dalla cabina): la foto di Pietrarsa non e' di una 875.
+TAGI=TGN("FONDO CALDAIA dal Dis. FS 568863 (gr. 880 dal n. 013, Insieme delle condutture, vista dalla cabina): la foto di Pietrarsa non e' di una 875.");
+ // Scala: le finestre ovali del disegno coincidono con quelle del modello a 0,66 unita' per px del file (larghezza e altezza); z dal centro (px 2884),
+ // quote rispetto alla cima del fondo caldaia (px 437 = y 680). Profondita' (x), colori e diametri dei tubi sono STIMATI.
+ // fontana del vapore al centro sul cielo del fondo: corpo tondo, due volantini ai lati, valvoline sopra, tubo orizzontale con manometro in cima
+TAGI=TGN("fontana del vapore al centro sul cielo del fondo: corpo tondo, due volantini ai lati, valvoline sopra, tubo orizzontale con manometro in cima");
+ {M.cyl([548,676,0],[548,702,0],5.5,5.5,C.brass,.9,12);M.cyl([544,714,0],[560,714,0],13,13,C.brass,.85,24);M.cyl([559,714,0],[562,714,0],9,9,C.brass,.9,20);
+  for(const [z,r] of[[27,12],[-32,13]]){const k=Math.sign(z);M.tube([[552,708,k*8],[552,700,k*16],[552,690,z]],2.6,C.brass,.9);M.cyl([548,690,z],[556,690,z],4,4,C.brass,.9,10);hw(570,690,z,r,red)}
+  for(const z of[19,-20]){M.cyl([552,708,z],[552,726,z],2.8,2.8,C.brass,.9,10);M.cyl([552,726,z],[552,731,z],4,4,C.brass,.9,8)}
+  M.cyl([552,727,0],[552,737,0],3,3,C.brass,.9,10);M.tube([[552,737,77],[552,737,-21]],3.2,C.blk,.7);
+  for(const z of[77,55,-21])M.cyl([552,737,z+2],[552,737,z-2],5,5,C.blk,.6,12);
+  M.cyl([552,737,32],[552,745,32],4.5,4.5,C.brass,.9,12);M.cyl([552,745,32],[552,755,32],3,3,C.brass,.9,10);M.ball([552,756,32],3.4,C.brass);
+  M.tube([[552,737,-21],[552,733,-24],[552,727,-24]],3.2,C.blk,.7);
+  M.tube([[552,737,77],[554,725,77],[556,600,78],[556,450,92],[556,300,150]],3.4,C.blk,.7)} // tubo 58x45 che scende a sinistra
+ // manometri (Dis. 568863): uno in cima alla fontana e tre a destra, l'ultimo indicato "Dis. N. 56437"; sopra il primo un cilindro verticale (funzione non letta)
+TAGI=TGN("manometri (Dis. 568863): uno in cima alla fontana e tre a destra, l'ultimo indicato Dis. N. 56437; sopra il primo un cilindro verticale");
+ {const gauge=(y,z,r)=>{M.cyl([544,y,z],[549.5,y,z],r*.9,r,C.brass,.85,24);const p=[];for(let k=0;k<=36;k++){const a=k/36*6.2832;p.push([549.8,y+(r-.7)*Math.sin(a),z+(r-.7)*Math.cos(a)])}
+   M.tube(p,.75,C.brass,.9);M.label([550.6,y,z],[0,0,-(r-1.3)],[0,r-1.3,0],T.dial);M.cyl([546.5,y-r+1,z],[546.5,y-r-4,z],2.3,2.3,C.brass,.9,10);M.cyl([546.5,y-r-4,z],[546.5,y-r-7,z],3.2,3.2,C.brass,.9,6)};
+  gauge(769,0,8.3);M.tube([[546.5,754,0],[548,748,0],[551,744,0],[552,739,0]],1.1,copper,.85);
+  for(const [y,z,r] of[[721,-51,11.2],[724,-82,9],[721,-101,9]]){gauge(y,z,r);const ys=565+Math.sqrt(115*115-z*z)-(z==-51?2:10);M.tube(z==-51?[[546.5,y-r-7,z],[546.5,678,z],[543,676,z],[541,674,z],[541,ys,z]]:[[546.5,y-r-7,z],[547,ys+4,z],[544,ys,z],[541,ys,z]],1.1,copper,.85)} // il tubo del primo manometro entra nel cielo dietro l'indicatore Klinger
+  M.cyl([546,736,-50],[546,780,-50],15,15,C.blk,.55,20);M.cyl([546,780,-50],[546,783,-50],12,12,C.blk,.55,20)}
+ // lubrificatore a sinistra sotto la finestra (Dis. 568863): cassetta con due spie tonde, raccordi sopra, quattro tubetti che scendono a un collettore
+TAGI=TGN("lubrificatore a sinistra sotto la finestra (Dis. 568863): cassetta con due spie tonde, raccordi sopra, quattro tubetti che scendono a un collettore");
+ {M.box(544,556,627,668,99,151,C.blk,.6);for(const z of[142,118]){M.cyl([556,644,z],[558,644,z],4.5,4.5,C.brass,.9,14);M.cyl([558,644,z],[558.6,644,z],3.6,3.6,C.glass,1,14)}
+  for(const z of[145,122,104]){M.cyl([550,668,z],[550,675,z],2.2,2.2,C.brass,.9,8);M.cyl([550,675,z],[550,678,z],3,3,C.blk,.6,8)}
+  M.tube([[550,678,122],[550,690,116],[551,694,100],[552,690,86],[552,683,78]],1.2,copper,.85);
+  for(const z of[141,128,116,104])M.tube([[550,627,z],[550,610,z],[550,600,130+(z-122)*.25]],1.1,copper,.85);
+  M.cyl([550,600,130],[550,591,130],5,2.4,C.brass,.9,12);for(const z of[134,126])M.tube([[550,591,z],[550,560,z],[548,300,z+8]],1.2,copper,.85)}
+ M.tube([[540,736,-93],[540,800,-93]],1.4,dk2,.7);
  // destra: rubinetto del freno del macchinista (corpo rosso) e tubo che scende al pavimento
 TAGI=TGN("destra: rubinetto del freno del macchinista (corpo rosso) e tubo che scende al pavimento");
  {const z=-132;M.box(548,560,580,600,z-12,z+12,C.brass,.85);M.cyl([556,588,z-6],[556,612,z-6],7,7,red,.45,12);M.cyl([556,586,z+8],[556,606,z+8],6,6,red,.45,12);
@@ -1028,26 +1140,25 @@ TAGI=TGN("tavole del pavimento");
 }
 /* praticabili sotto cabina, serbatoio aria, tubi */
 for(const s of[-1,1]){
- M.off=[71,0];
- // predellino: fiancata piena con due aperture ad arco e vano basso, come sul modellino
-TAGI=TGN("predellino: fiancata piena con due aperture ad arco e vano basso, come sul modellino");
- {const z0=Math.min(s*216,s*228),z1=Math.max(s*216,s*228),P=poly=>M.prism(poly,z0,z1,C.blk,.5),cx=688,hw=48;
-  for(const [u,v] of[[626,cx-hw],[cx+hw,750]])M.box(u,v,92,270,z0,z1,C.blk,.5);
+ M.off=[87,0];
+ // predellino allineato alla porta e ai due mancorrenti della cabina (pali a x 707 e 806 nel mondo): fiancate x 711-803, pedate x 718-796 (qui +87)
+TAGI=TGN("predellino: fiancata piena con due aperture ad arco e vano basso, sotto la porta della cabina (Dis. 528491)");
+ {const z0=Math.min(s*216,s*228),z1=Math.max(s*216,s*228),P=poly=>M.prism(poly,z0,z1,C.blk,.5),cx=670,hw=34;
+  for(const [u,v] of[[624,cx-hw],[cx+hw,716]])M.box(u,v,92,270,z0,z1,C.blk,.5);
   const arch=(yb,ys,h,yt,pt)=>{const N=24;for(let i=0;i<N;i++){const u0=-1+2*i/N,u1=-1+2*(i+1)/N,f=u=>ys+h*(pt?Math.min(1,1.25*(1-Math.abs(u))):Math.sqrt(Math.max(0,1-u*u)));
     P([[cx+u0*hw,f(u0)],[cx+u1*hw,f(u1)],[cx+u1*hw,yt],[cx+u0*hw,yt]])}M.box(cx-hw,cx+hw,yb-13,yb,z0,z1,C.blk,.5)};
   arch(203,229,32,270);arch(131,152,38,190,true);
   // vano basso trapezoidale
-  P([[626,42],[642,42],[650,92],[626,92]]);P([[734,42],[750,42],[750,92],[726,92]]);
+  P([[624,42],[638,42],[645,92],[624,92]]);P([[702,42],[716,42],[716,92],[695,92]]);
   // pedate (foto 875.039, 458841c5): tavole di legno a sbalzo verso l'esterno dalla fiancata, con profilato nero sul bordo e due mensole sotto; due tondini sottili dal praticabile all'ultima pedata
   const zl=Math.min(s*226,s*264),zh=Math.max(s*226,s*264),zo=(a,b)=>[Math.min(s*a,s*b),Math.max(s*a,s*b)];
-  for(const [y,u,v] of[[190,634,744],[118,634,744],[46,634,744]]){
+  for(const [y,u,v] of[[190,631,709],[118,631,709],[46,631,709]]){
    M.box(u,v,y,y+7,zl,zh,[.62,.42,.24],.2);
    M.box(u-1,v+1,y-3,y+7,...zo(260,265),C.blk,.5);M.box(u-1,v+1,y-3,y,...zo(228,265),C.blk,.5);
    for(const x of[u+12,v-12])M.prism([[x-1.5,y-3],[x+1.5,y-3],[x+1.5,y-14],[x-1.5,y-3]],...zo(229,232),C.blk,.5);
    for(const x of[u+12,v-12])M.box(x-1.5,x+1.5,y-26,y-3,...zo(228,230),C.blk,.5)}}
- for(const x of[800,860])M.box(x,x+14,75,285,s*205,s*224,C.blk,.5);
- M.box(735,900,150,225,s*200,s*222,C.blk);
- M.box(470,900,270,285,s*200,s*228,C.dk);
+ // tolte le due lamiere verticali e la lamiera orizzontale dietro la ruota posteriore: nessun riscontro nel Dis. 528491 ne' nelle foto della 875.039 (su indicazione dell'utente)
+ M.off=[71,0]; M.box(470,872,270,285,s*200,s*228,C.dk);
  M.off=null;
  // condotta principale sotto il praticabile: parte dalla traversa; a sinistra entra nel serbatoio, a destra arriva alla cabina
 TAGI=TGN("condotta principale sotto il praticabile: parte dalla traversa; a sinistra entra nel serbatoio, a destra arriva alla cabina");
@@ -1197,7 +1308,7 @@ M.off=null;
 /* condotte dell'aria e ganci: rifatti in quote finali nel blocco TESTATE */
 
 /* fanali */
-const LM=new Mesh(),LR=new Mesh();
+const LM=new Mesh(),LR=new Mesh();LM.f=LR.f=false;
 // fanali a petrolio FS come nelle foto delle 880: tamburo cilindrico, cerchio del vetro, griglia a triangolo davanti al vetro,
 TAGI=TGN("fanali a petrolio FS come nelle foto delle 880: tamburo cilindrico, cerchio del vetro, griglia a triangolo davanti al vetro,");
 // collo con comignolo in ottone a due dischi, maniglia ad arco e staffa sul praticabile (posizione e misura dal modellino)
@@ -1233,7 +1344,7 @@ TAGI=TGN("(i fanali non sono deformati: quote finali, appoggiati sulla trave ros
 for(const s of[-1,1]){lamp(-858,325,s*156,-1);LM.box(-872,-842,285,289,s*156-22,s*156+22,C.blk,.5)}
 // fanali posteriori tolti: non ci sono nel modellino, nel disegno FS, ne' sulle 880.001/880.051 e sulla 875.039
 TAGI=TGN("fanali posteriori tolti: non ci sono nel modellino, nel disegno FS, ne' sulle 880.001/880.051 e sulla 875.039");
-const FL=new Mesh();FL.quad([-3200,-63,-2200],[-3200,-63,2200],[3200,-63,2200],[3200,-63,-2200],C.white,-1);
+const FL=new Mesh();FL.f=false;FL.quad([-3200,-63,-2200],[-3200,-63,2200],[3200,-63,2200],[3200,-63,-2200],C.white,-1);
 
 /* binario */
 // binario a scartamento ordinario in scala (0,2232 unita/mm): rotaie a profilo UNI 50, piastre e caviglie,
@@ -1281,7 +1392,7 @@ TAGI=TGN("nel pietrisco, come sui binari veri), poi scende ai lati a scarpata");
   TR.tri(H[i][j],H[i][j+1],H[i+1][j+1],c,.12);TR.tri(H[i][j],H[i+1][j+1],H[i+1][j],c2,.12)}}
 
 /* ---------- parti in movimento ---------- */
-function wheel(r,spokes,weight){const W=new Mesh();
+function wheel(r,spokes,weight){const W=new Mesh();W.f=false;
  const ring=(r0,r1,z0,z1,c,s)=>{const n=48;for(let i=0;i<n;i++){const a=i/n*6.28318531,b=(i+1)/n*6.28318531,
    p=(q,t,z)=>[q*Math.cos(t),q*Math.sin(t),z];
    W.quad(p(r0,a,z1),p(r1,a,z1),p(r1,b,z1),p(r0,b,z1),c,s);W.quad(p(r0,a,z0),p(r0,b,z0),p(r1,b,z0),p(r1,a,z0),c,s);
@@ -1331,7 +1442,7 @@ TAGI=TGN("TESTATE: traverse, respingenti, gancio a vite e condotte del freno, in
 TAGI=TGN("Fonti: 875.039 di fronte e di tre quarti (Pietrarsa, Bologna 1987, S.Donato 1978), 875.039 di dietro a Pietrarsa,");
 // disegno FS (respingenti a 1030 mm dal ferro, interasse 1750 mm). Dal modellino NON si prendono gancio e corrimano (sono giocattolo).
 TAGI=TGN("disegno FS (respingenti a 1030 mm dal ferro, interasse 1750 mm). Dal modellino NON si prendono gancio e corrimano (sono giocattolo");
-{const B=axles,YB=232,mn=Math.min,mx=Math.max,fe=[.2,.2,.215],rub=[.12,.12,.13],red=[.75,.12,.1];
+{const B=axles,YB=230,mn=Math.min,mx=Math.max,fe=[.2,.2,.215],rub=[.12,.12,.13],red=[.75,.12,.1];
  // estrusione lungo x di un poligono [z,y]
 TAGI=TGN("estrusione lungo x di un poligono [z,y]");
  const extX=(poly,x0,x1,c,sh)=>{const n=poly.length,P=(q,x)=>[x,q[1],q[0]];
@@ -1343,8 +1454,8 @@ TAGI=TGN("davanti: trave rossa diritta, respingenti nella parte bassa; sopra lam
  B.box(-840,-826,205,285,-228,228,C.beam,.35);B.box(-826,-800,205,285,-226,226,C.dk,.6); // traversa: lamiera sottile rossa davanti, dietro il telaio scuro (di lato si vede solo il bordo)
  for(const s of[-1,1])for(const y of[217,273])for(const z of[150,170,214])B.ball([-841,y,s*z],3.4,C.beam,.45);
 
- B.box(-842,-800,285,357,-228,228,C.blk,.5);B.box(-846,-796,355,360,-228,228,C.dk,.55);B.box(-845,-797,284,288,-230,230,C.dk,.55);
- for(const y of[300,340])for(let z=-210;z<=210;z+=28)B.rivet([-842,y,z],[-1,0,0]);
+ // la lamiera nera chiodata sopra la trave rossa e' stata tolta: non esiste (veniva da modellino/foto interpretata male); lo schema anteriore mostra i fanali appoggiati sulla trave
+
  // dietro: trave rossa sotto la carboniera (880.051 a Varallo, 875.039 a Pietrarsa, modellino): parte alta a tutta larghezza
 TAGI=TGN("dietro: trave rossa sotto la carboniera (880.051 a Varallo, 875.039 a Pietrarsa, modellino): parte alta a tutta larghezza");
  // con i fianchi diritti e le due finestrelle, poi gli angoli bassi tagliati in obliquo per far posto alle piastre dei respingenti,
@@ -1352,46 +1463,76 @@ TAGI=TGN("con i fianchi diritti e le due finestrelle, poi gli angoli bassi tagli
  // parte bassa stretta che scende fino all'altezza del centro dei respingenti. Quote: alta ~1620 mm dal ferro, bassa ~910 mm,
 TAGI=TGN("parte bassa stretta che scende fino all'altezza del centro dei respingenti. Quote: alta ~1620 mm dal ferro, bassa ~910 mm,");
  // larga ~2110 mm in alto e ~1410 mm in basso; respingenti a 1030 mm, interasse 1750 mm.
-TAGI=TGN("larga ~2110 mm in alto e ~1410 mm in basso; respingenti a 1030 mm, interasse 1750 mm.");
- {const poly=[[-236,362],[236,362],[236,300],[158,256],[158,204],[-158,204],[-158,256],[-236,300]];extX(poly,921,935,C.beam,.35);extX(poly.map(q=>[q[0]*.985,q[1]]),895,921,C.dk,.6);
-  for(const zc of[-44,44])B.box(935,937,322,346,zc-26,zc+26,[.03,.03,.035],.2);
-  // angolari neri dietro gli angoli tagliati, a cui sono imbullonate le piastre dei respingenti
-  for(const s of[-1,1]){const P=[[s*158,198],[s*240,198],[s*240,300],[s*236,300],[s*158,256]];extX(s>0?P:P.slice().reverse(),898,933,C.dk,.5)}
+const tGan=TGN("gancio di trazione a vite con gancio di sicurezza"),tCon=TGN("condotte del freno sulle testate"),tRes=TGN("respingenti, numeri e trave delle testate (respingenti a 1030 mm dal ferro, interasse 1750 mm)");TAGI=tRes;
+ // forma dallo schema "Viste anteriore e posteriore di 875 allo stato d'origine" (vista posteriore), messo in scala sui respingenti (interasse 1750 mm, centro y 230):
+ // trapezio come nello schema: bordo alto a y 353 largo +-301 (2700 mm, come la carbonaia), fianchi in obliquo fino a +-235 (2100 mm, pianta del Dis. 528491) a y 268, poi verticali; fondo a y 196, poco sotto i respingenti (come la foto della 875.039)
+ // extX riempie solo poligoni CONVESSI: il trapezio va diviso in due pezzi, altrimenti copre lo spigolo rientrante di un lato (trave asimmetrica)
+ {for(const poly of[[[-301,353],[301,353],[235,268],[-235,268]],[[-235,268],[235,268],[235,196],[-235,196]]]){extX(poly,921,935,C.beam,.35);extX(poly.map(q=>[q[0]*.985,q[1]]),895,921,C.dk,.6)}
+  // finestrelle: z +-18..+-84, y 315-343
+  for(const zc of[-51,51])B.box(935,937,315,343,zc-33,zc+33,[.03,.03,.035],.2);
   // chiodature lungo i bordi della trave
-  for(let z=-220;z<=220;z+=22)B.ball([936,354,z],3,C.beam,.45);
-  for(let z=-144;z<=144;z+=24)B.ball([936,212,z],3,C.beam,.45);
-  for(const s of[-1,1]){for(let y=308;y<=346;y+=19)B.ball([936,y,s*228],3,C.beam,.45);
-   for(let k=1;k<4;k++){const t=k/4;B.ball([936,296-t*42,s*(228-t*74)],3,C.beam,.45)}
-   for(let y=222;y<=246;y+=24)B.ball([936,y,s*150],3,C.beam,.45)}}
- for(const [x0,x1,dir] of ends){const xe=dir<0?x0:x1,X=d=>xe+dir*d;
-  // respingenti: piastra, custodia con flangia, stantuffo, piattello
-  for(const s of[-1,1]){const z=s*195;
+  for(let z=-286;z<=286;z+=22)B.ball([936,346,z],3,C.beam,.45);
+  for(let z=-216;z<=216;z+=24)B.ball([936,204,z],3,C.beam,.45);
+  for(const s of[-1,1])for(let y=212;y<=338;y+=18){const ze=y>=268?235+66*(y-268)/85:235;B.ball([936,y,s*(ze-8)],3,C.beam,.45)}
+  // maniglie verticali sulla faccia (schema: a circa z +-130, dal bordo alto fino all'altezza dei respingenti): tondo staccato dalla trave con due staffe
+  for(const s of[-1,1]){const z=s*130;B.cyl([943,240,z],[943,340,z],2.6,2.6,C.blk,.6,10);for(const y of[244,336])B.cyl([935,y,z],[943,y,z],2.4,2.4,C.blk,.6,8)}}
+ for(const [x0,x1,dir] of ends){TAGI=tRes;const xe=dir<0?x0:x1,X=d=>xe+dir*d;
+  // respingenti: piastra, custodia con flangia, stantuffo, piattello. Posizione dal Dis. 528491: centro a 1030 mm dal ferro (y 230), interasse 1750 mm, piattello Ø 370 mm, sporgenza 133 unita' dalla traversa
+  for(const s of[-1,1]){const z=s*195,body=()=>{
    B.box(mn(xe,X(10)),mx(xe,X(10)),YB-34,YB+34,z-34,z+34,C.dk,.5);
    for(const dy of[-25,25])for(const dz of[-25,25])B.cyl([X(10),YB+dy,z+dz],[X(14),YB+dy,z+dz],3.4,3.4,C.steel,.8,6);
    B.cyl([X(10),YB,z],[X(16),YB,z],29,29,C.blk,.6,24);B.cyl([X(16),YB,z],[X(74),YB,z],23,21,C.blk,.6,24);
    B.cyl([X(70),YB,z],[X(118),YB,z],13,13,C.steel,.75,16);
-   B.cyl([X(118),YB,z],[X(129),YB,z],48,48,C.blk,.6,36);B.cyl([X(129),YB,z],[X(133),YB,z],46,38,C.dk,.65,36)}
+   B.cyl([X(118),YB,z],[X(129),YB,z],41,41,C.blk,.6,36);B.cyl([X(129),YB,z],[X(133),YB,z],39,32,C.dk,.65,36)};dir>0?pezzo('respingente posteriore '+(s>0?'sinistro':'destro'),B,body):body()} // dietro sulla stessa linea di quelli davanti (y 230, z +-195), come chiesto dall'utente
   // numeri
-  const ly=dir<0?250:278;
-  B.label([X(1.5),ly,-dir*-92],[0,0,-dir*46],[0,28,0],T.n875);
-  B.label([X(1.5),ly,dir*-92],[0,0,-dir*46],[0,28,0],T.n110);
-  // gancio di trazione: piastra di guida, barra piatta e becco rivolto in alto, all'altezza dei respingenti
-  B.box(mn(X(0),X(8)),mx(X(0),X(8)),200,266,-26,26,C.dk,.55);
-  B.box(mn(X(0),X(30)),mx(X(0),X(30)),224,240,-8,8,fe,.5);
-  B.tube([[X(28),232,0],[X(40),232,0],[X(48),241,0],[X(48),256,0],[X(41),262,0]],9.5,fe,.5);
-  // tenditore a vite appeso a riposo: maglie, vite con leva e peso a sfera, staffa a U
-  B.cyl([X(22),232,-13],[X(22),232,13],4.2,4.2,fe,.6,10);
-  for(const z of[-12,12])B.tube([[X(22),232,z],[X(28),190,z]],4.4,fe,.6);
-  B.cyl([X(28),190,-13],[X(28),190,13],5.5,5.5,fe,.6,10);
-  B.cyl([X(28),198,0],[X(31),140,0],5.5,5.5,fe,.6,10);
-  B.cyl([X(29.4),178,0],[X(30.2),158,0],10,10,fe,.55,12);
-  B.tube([[X(29.8),168,0],[X(30.5),170,30]],2.6,fe,.6);B.ball([X(30.5),170,33],6.5,fe,.6);
-  B.cyl([X(31),144,-13],[X(31),144,13],5.5,5.5,fe,.6,10);
-  B.tube([[X(31),144,-13],[X(33),116,-14],[X(35),100,-9],[X(35),95,0],[X(35),100,9],[X(33),116,14],[X(31),144,13]],4.6,fe,.6);
+  // numeri: davanti come prima; dietro ciascun gruppo centrato sotto la sua finestrella (z +-51), fra le finestrelle e i respingenti, come nella foto della 875.039 da dietro. Vecchia nota: "875" da z +90 a +26, "110" da -26 a -90, y 216-249
+  if(dir<0){B.label([X(1.5),250,92],[0,0,46],[0,28,0],T.n875);B.label([X(1.5),250,-92],[0,0,46],[0,28,0],T.n110)}
+  else{pezzo('numero 875 posteriore',B,()=>B.label([X(1.5),285,51],[0,0,-64],[0,33,0],T.n875));pezzo('numero 110 posteriore',B,()=>B.label([X(1.5),285,-51],[0,0,-64],[0,33,0],T.n110))}
+  // GANCIO DI TRAZIONE a vite con gancio di sicurezza, uguale davanti e dietro. Sagome e quote dal Dis. 528491 ingrandito (vista laterale, 0,1607 unita' per pixel):
+  // d = distanza dalla faccia della trave. Dalla vista frontale: becco spesso ~15, maglie fino a z 19, perno fino a z 26. Conferma: foto_18 (875.039 da dietro).
+  // STIMATI: spessori delle maglie, fondo delle staffe a U (nel disegno coperto da altre linee), bulloni della piastra.
+  TAGI=tGan;
+  {const PX=29.7,PY=229.5,N1=[47.4,153.6],N2=[47.4,131.9],S=[4.5,164.4],sc=[.15,.15,.16],
+   // sagoma [d,y] anche concava, spessore 2h in z, spigoli smussati di b
+   slab=(pts,h,b,c)=>{let P=pts.map(q=>[X(q[0]),q[1]]);const ar=P.reduce((a,p,k)=>{const q=P[(k+1)%P.length];return a+p[0]*q[1]-q[0]*p[1]},0);if(ar<0)P.reverse();const n=P.length,
+     N=P.map((p,k)=>{const a=P[(k+n-1)%n],q=P[(k+1)%n],l=Math.hypot(q[0]-a[0],q[1]-a[1])||1;return[(q[1]-a[1])/l,-(q[0]-a[0])/l]}),I=P.map((p,k)=>[p[0]-N[k][0]*b,p[1]-N[k][1]*b]),
+     R=[[I,-h],[P,-h+b],[P,h-b],[I,h]],nz=[-.7,0,.7];
+    for(let r=0;r<3;r++)for(let k=0;k<n;k++){const m=(k+1)%n,[A,za]=R[r],[Q,zb]=R[r+1],nn=u=>norm([N[u][0],N[u][1],nz[r]]),v=(p,z,u)=>B.v([p[0],p[1],z],nn(u),c,.6);v(A[k],za,k);v(A[m],za,m);v(Q[m],zb,m);v(A[k],za,k);v(Q[m],zb,m);v(Q[k],zb,k)}
+    const cr=(a,q,w)=>(q[0]-a[0])*(w[1]-a[1])-(q[1]-a[1])*(w[0]-a[0]),id=I.map((_,k)=>k);let g=0;
+    while(id.length>2&&g++<600){let ok=false;for(let k=0;k<id.length;k++){const a=I[id[(k+id.length-1)%id.length]],q=I[id[k]],w=I[id[(k+1)%id.length]];if(cr(a,q,w)<=1e-9&&id.length>3)continue;
+      if(id.some(u=>{const p=I[u];return p!==a&&p!==q&&p!==w&&cr(a,q,p)>=0&&cr(q,w,p)>=0&&cr(w,a,p)>=0}))continue;
+      for(const [z,s] of[[h,1],[-h,-1]])for(const p of s>0?[a,q,w]:[a,w,q])B.v([p[0],p[1],z],[0,0,s],c,.55);id.splice(k,1);ok=true;break}if(!ok)break}},
+   // spigoli vivi del disegno tenuti, tratti curvi arrotondati
+   curva=q=>{const o=[],n=q.length,g=k=>q[(k+n)%n];for(let k=0;k<n;k++){const a=g(k-1),b=g(k),c=g(k+1),d=g(k+2);for(let u=0;u<4;u++){const f=u/4;o.push([0,1].map(m=>.5*(2*b[m]+(c[m]-a[m])*f+(2*a[m]-5*b[m]+4*c[m]-d[m])*f*f+(3*b[m]-a[m]-3*c[m]+d[m])*f*f*f)))}}return o},
+   asse=(p,z0,z1,r,c=fe,n=18)=>B.cyl([X(p[0]),p[1],z0],[X(p[0]),p[1],z1],r,r,c,.65,n),
+   // maglia piatta con due occhi, sui due lati
+   maglia=(a,b,z0,z1,ra,rb,w)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]),nx=-(b[1]-a[1])/l*w,ny=(b[0]-a[0])/l*w;let Q=[[a[0]+nx,a[1]+ny],[b[0]+nx,b[1]+ny],[b[0]-nx,b[1]-ny],[a[0]-nx,a[1]-ny]].map(q=>[X(q[0]),q[1]]);
+    if((Q[1][0]-Q[0][0])*(Q[2][1]-Q[0][1])-(Q[1][1]-Q[0][1])*(Q[2][0]-Q[0][0])<0)Q.reverse();
+    for(const s of[-1,1]){B.prism(Q,mn(s*z0,s*z1),mx(s*z0,s*z1),fe,.6);asse(a,s*z0,s*z1,ra,fe,24);asse(b,s*z0,s*z1,rb,fe,24)}},
+   dadi=(p,z,r,h)=>{for(const s of[-1,1])asse(p,s*z,s*(z+h),r,sc,6)},
+   staffa=(p,z,r,yf)=>B.sweep(smooth([[X(p[0]),p[1],-z],[X(p[0]),yf+34,-z],[X(p[0]),yf+14,-z*.97],[X(p[0]),yf+3,-z*.6],[X(p[0]),yf,0],[X(p[0]),yf+3,z*.6],[X(p[0]),yf+14,z*.97],[X(p[0]),yf+34,z],[X(p[0]),p[1],z]],5),r,fe,.6,12),
+   vite=(y0,y1)=>{const q=[];for(let y=y0,k=0;y<=y1;y+=1.6,k++)q.push([k%2?5.6:4.5,y]);B.lathe(X(N1[0]),0,q,C.steel,.7)};
+   // piastra di guida sulla trave, collare e barra quadra
+   B.box(mn(X(0),X(4)),mx(X(0),X(4)),206,253,-26,26,C.dk,.55);for(const y of[212,247])for(const z of[-20,20])B.cyl([X(4),y,z],[X(6.5),y,z],3,3,fe,.6,6);
+   B.box(mn(X(4),X(9)),mx(X(4),X(9)),217,242,-13,13,C.dk,.55);B.box(mn(X(4),X(16)),mx(X(4),X(16)),222.6,235.8,-6.6,6.6,fe,.55);
+   // becco
+   slab(curva([[13.3,219],[13.3,231],[13.3,242.5],[17,245.4],[27.3,244.3],[35.4,239.5],[40.5,232.2],[43.5,226],[50.5,225],[54,229.5],[49.5,238],[45.2,246],[48.6,249.2],[56,244],[63.5,236.9],[68.7,226.6],[66.7,214.5],[58,204.3],[47.4,200.3],[37.6,203.2],[29.7,210.6],[20.5,218]]),7.6,2.2,fe);
+   asse([PX,PY],-8.6,8.6,9.4,fe,24);asse([PX,PY],-22,22,4.2);dadi([PX,PY],19.2,6.6,4.6);
+   // tenditore: maglie, due madreviti con perni, vite filettata, manovella con contrappeso a sfera, staffa a U
+   maglia([PX,PY],N1,14,19,9.6,6.8,2.9);
+   for(const p of[N1,N2]){B.box(mn(X(p[0]-7),X(p[0]+7)),mx(X(p[0]-7),X(p[0]+7)),p[1]-6.6,p[1]+6.6,-9.5,9.5,fe,.6);asse(p,-20,20,3.6)}dadi(N1,19.2,5.4,3.6);dadi(N2,17.6,5.4,3.6);
+   vite(160,190);vite(97,126);B.cyl([X(N1[0]),96.5,0],[X(N1[0]),160,0],4.6,4.6,C.steel,.7,14);
+   B.cyl([X(N1[0]),139.2,0],[X(N1[0]),146.2,0],7.4,7.4,fe,.6,20);B.cyl([X(43),142.7,0],[X(31.5),142.7,0],2.6,2.6,fe,.6,12);B.ball([X(31.5),142.7,0],3.1,fe,.6);B.cyl([X(31.5),142.7,0],[X(31.3),115,0],2.5,2.1,fe,.6,12);B.ball([X(31.3),107,0],10,fe,.6);
+   for(const s of[-1,1])asse(N2,s*11.5,s*17.5,6.6,fe,24);staffa(N2,14.5,3.7,72);
+   // gancio di sicurezza: maglie interne, secondo becco rivolto verso la macchina e staffa a U
+   maglia([PX,PY],S,9,13,9,7.6,2.9);asse(S,-22,22,3.6);dadi(S,20.6,5.6,3.6);
+   slab(curva([[-3.4,165],[.8,171.6],[8.5,172],[13.5,168],[16.5,161.5],[24,154.4],[28,145.6],[25,134],[16.1,126.4],[4,124],[-9.5,129.6],[-17.4,142.5],[-19.6,152],[-15.6,156.4],[-7.6,146.4],[-1.5,142.6],[1.5,147],[-1.2,156]]),6,1.8,fe);
+   for(const s of[-1,1])asse(S,s*14.2,s*20.4,6.6,fe,24);staffa(S,17.3,3.3,70)}
+  TAGI=tCon;
   // condotte del freno ai lati del gancio (875.039 di fronte e a Pietrarsa, freno Westinghouse FS): tubo rigido da 1 1/4",
   // rubinetto d'intercettazione con maniglia rossa, manicotto, manichetta in gomma liscia (Ø ~52 mm, ~650 mm) con le fascette
   // alle due estremita', testa d'accoppiamento in ghisa che pende verso il basso. Tutto continuo (sweep), nessun pezzo spezzato.
-  const yb=dir<0?205:240;
+  const yb=dir<0?205:222; // dietro: la condotta esce dal fondo della trave e la manichetta pende sotto, come nella foto_18
   // DAVANTI come sulla 875.039 a Pietrarsa: il rubinetto in ottone e' montato sulla faccia della trave rossa, sopra di lui il tubo
   // rigido fa un'ansa a U rovesciata e scende dal lato esterno nella manichetta, che pende lungo la trave fino sotto di essa;
   // la testa d'accoppiamento a riposo e' agganciata al suo sostegno verticale fissato sotto il rubinetto
@@ -1415,7 +1556,7 @@ TAGI=TGN("larga ~2110 mm in alto e ~1410 mm in basso; respingenti a 1030 mm, int
    B.cyl([hx-dir*5,122,hz],[hx-dir*8,122,hz],8,8,fe,.55,16);
    // sostegno della testa: piattina verticale sotto il rubinetto con il dente
    B.box(xf-1.5,xf+1.5,116,205,z-2.5,z+2.5,C.blk,.6);B.box(mn(xf,X(13)),mx(xf,X(13)),116,122,z-2.5,z+2.5,C.blk,.6)}
-  else for(const s of[-1,1]){const z=s*150,xc=X(12);
+  else for(const s of[-1,1])pezzo('condotta del freno posteriore '+(s>0?'sinistra':'destra'),B,()=>{const z=s*150,xc=X(12); // dietro: Dis. 568863 da' +-740 mm (z 165), ma li' il tubo attraverserebbe la piastra del respingente (z 161-229): portate a z 150, appena dentro la piastra
    const rig=dir<0?[[X(-8),296,z],[X(2),296,z],[X(9),291,z],[xc,282,z],[xc,yb-14,z]]:[[X(-12),yb-4,z],[X(4),yb-4,z],[X(10),yb-8,z],[xc,yb-14,z]];
    B.sweep(smooth(rig,8),4.7,C.blk,.6,10);
    // rubinetto: corpo, dadi, maniglia rossa orizzontale verso l'esterno
@@ -1423,7 +1564,7 @@ TAGI=TGN("larga ~2110 mm in alto e ~1410 mm in basso; respingenti a 1030 mm, int
    B.sweep([[xc,yb-15,z],[xc,yb-37,z]],r=>6.8+1.6*Math.sin(Math.PI*r),C.dk,.6,12);
    B.cyl([xc,yb-36,z],[xc,yb-41,z],6.4,6.4,C.dk,.6,6);
    B.cyl([xc-3,yb-25,z],[xc+3,yb-25,z],4,4,C.dk,.6,10);
-   B.box(xc-2.5,xc+2.5,yb-28,yb-22,mn(z,z+s*30),mx(z,z+s*30),red,.65);B.ball([xc,yb-25,z+s*31],3.4,red,.65);
+   B.box(xc-2.5,xc+2.5,yb-28,yb-22,mn(z,z-s*30),mx(z,z-s*30),red,.65);B.ball([xc,yb-25,z-s*31],3.4,red,.65); // dietro la maniglia guarda verso il gancio: verso l'esterno toccherebbe la piastra del respingente
    // manicotto e fascetta
    B.cyl([xc,yb-41,z],[xc,yb-50,z],5.4,5.4,C.steel,.75,12);
    // manichetta in gomma: scende con una leggera pancia in avanti e finisce in verticale
@@ -1436,7 +1577,7 @@ TAGI=TGN("larga ~2110 mm in alto e ~1410 mm in basso; respingenti a 1030 mm, int
    B.box(hx-5,hx+5,66,88,hz-9,hz+9,fe,.55);
    B.cyl([hx-dir*5,74,hz],[hx-dir*9,74,hz],8.5,8.5,fe,.55,16);B.cyl([hx-dir*9,74,hz],[hx-dir*10,74,hz],5,5,[.08,.08,.08],.4,12);
    B.box(mn(hx-dir*5,hx-dir*12),mx(hx-dir*5,hx-dir*12),62,67,hz-6,hz+6,fe,.55);
-   B.box(mn(hx+dir*5,hx+dir*8),mx(hx+dir*5,hx+dir*8),70,86,hz-3,hz+3,fe,.55)}}}
+   B.box(mn(hx+dir*5,hx+dir*8),mx(hx+dir*5,hx+dir*8),70,86,hz-3,hz+3,fe,.55)})}} // condotte dietro: a +-740 mm (Dis. 568863), appena all'interno dei respingenti come nella foto della 875.039 da dietro
 // LONGHERONI SOTTO LE SALE ACCOPPIATE: prima il telaio rosso finiva sopra i mozzi e le ruote motrici restavano appese nel vuoto.
 TAGI=TGN("LONGHERONI SOTTO LE SALE ACCOPPIATE: prima il telaio rosso finiva sopra i mozzi e le ruote motrici restavano appese nel vuoto.");
 // Come nel disegno FS e nelle foto (875.039 1978, 880.001), la lamiera del telaio scende sotto l'asse con le finestre delle boccole:
@@ -1445,11 +1586,15 @@ TAGI=TGN("Come nel disegno FS e nelle foto (875.039 1978, 880.001), la lamiera d
 TAGI=TGN("in ogni finestra la boccola tra le due guide (parasale), sotto la chiusura e la balestra appesa con i tiranti al telaio.");
 for(const s of[-1,1]){const zz=(a,b)=>[Math.min(s*a,s*b),Math.max(s*a,s*b)],Y0=118,YT=232,G=46,BT=212;
  const cuts=AX.map(x=>[x-G,x+G]);let x0=-245;axles.box(-585,-245,BT-12,YT,...zz(96,112),C.red,.4);
- for(const [c0,c1] of cuts){axles.box(x0,c0,Y0,YT,...zz(96,112),C.red,.4);axles.box(c0,c1,BT,YT,...zz(96,112),C.red,.4);x0=c1}
+ // fra la sala centrale e la posteriore (vista del rodiggio del Dis. 528491, scala dalle due sale 0,93 unita'/px): bordo inferiore a y 155 vicino alle ruote, sagoma a V simmetrica fra le sale (lati da x 357 e 507 a y 155, fondo piatto x 397-466 a y 111) e occhio tondo r 8 al centro (x 441, y 133)
+ for(const [c0,c1] of cuts){if(c0==AX[2]-G){axles.box(x0,c0,155,YT,...zz(96,112),C.red,.4);axles.prism([[357,155],[397,111],[466,111],[507,155]],...zz(96,112),C.red,.4);axles.cyl([441,133,s*90],[441,133,s*118],8,8,C.red,.5,16);axles.cyl([441,133,s*118],[441,133,s*121],5,5,C.dk,.6,12)}else axles.box(x0,c0,Y0,YT,...zz(96,112),C.red,.4);axles.box(c0,c1,BT,YT,...zz(96,112),C.red,.4);x0=c1}
  axles.box(x0,895,Y0+30,YT,...zz(96,112),C.red,.4);
  // bordo inferiore piegato e fila di chiodi lungo il longherone
 TAGI=TGN("bordo inferiore piegato e fila di chiodi lungo il longherone");
- for(let x=-235;x<880;x+=26){if(cuts.some(([a,b])=>x>a-4&&x<b+4))continue;axles.ball([x,Y0+10,s*112.5],2.6,C.red,.5)}
+ // solo fino alla sala centrale: piu' indietro la lamiera finisce a y 155 e 148 e questi chiodi (y 128) restavano sospesi nel vuoto
+ for(let x=-235;x<AX[1];x+=26){if(cuts.some(([a,b])=>x>a-4&&x<b+4))continue;axles.ball([x,Y0+10,s*112.5],2.6,C.red,.5)}
+ // tra la sala centrale e la posteriore (Dis. 528491, vista laterale, 0,919 unita'/px): angolare chiodato 60x60x12 a y 182-194, in due tratti x 272-415 e 465-562, chiodi a y 186 ogni ~26
+ for(const [u,v] of[[272,415],[465,562]]){axles.box(u,v,182,194,...zz(112,118),C.red,.4);axles.box(u,v,182,185,...zz(112,124),C.red,.4);for(let x=u+10;x<v-4;x+=26)axles.ball([x,188,s*118.5],2.6,C.red,.5)}
  for(const x of AX){
   // guide della boccola (parasale) ai lati della finestra
   for(const d of[-1,1]){axles.box(x+d*G-(d>0?8:0),x+d*G+(d<0?8:0),Y0-6,BT,...zz(110,118),C.dk,.5);
@@ -1465,11 +1610,16 @@ TAGI=TGN("bordo inferiore piegato e fila di chiodi lungo il longherone");
   for(const dx of[-28,28])for(const dy of[-26,26]){axles.cyl([x+dx,RD+dy,s*122],[x+dx,RD+dy,s*125],3.4,3.4,C.steel,.8,6)}
   axles.cyl([x,RD,s*128],[x,RD,s*131],26,26,C.dk,.6,24,false);
   // balestra sotto la boccola: foglie sovrapposte appena arcuate, staffa centrale e tiranti agli estremi
-  const L=88;for(let k=0;k<6;k++){const half=L-k*12,y=Y0-24-k*3.6,P=[];for(let i=0;i<=10;i++){const t=-1+i/5;P.push([x+t*half,y+3.4*t*t*(k==0?1.3:1),s*109])}
+  // Dis. 528491 (vista laterale): balestra posteriore lunga ~234 unita' (405-660 px x 0,919), centro del fascio a y ~70; anteriore ~239. La centrale non si legge bene: stessa misura (STIMA)
+  const L=117,YB=82;for(let k=0;k<8;k++){const half=L-k*12,y=YB-k*3.6,P=[];for(let i=0;i<=10;i++){const t=-1+i/5;P.push([x+t*half,y+3.4*t*t*(k==0?1.3:1),s*109])}
    axles.sweep(P,2.2,[.14,.14,.15],.5,6)}
-  axles.box(x-12,x+12,Y0-48,Y0-14,...zz(100,118),C.dk,.55);
-  for(const d of[-1,1]){axles.cyl([x+d*L,Y0-18,s*109],[x+d*L,Y0+8,s*109],3.2,3.2,C.steel,.75,8);axles.ball([x+d*L,Y0-19,s*109],4.4,C.dk,.6)}}}
-const ASH=new Mesh();
+  axles.box(x-12,x+12,YB-30,YB+4,...zz(100,118),C.dk,.55);
+  for(const d of[-1,1]){axles.cyl([x+d*L,YB+4,s*109],[x+d*L,Y0+8,s*109],3.2,3.2,C.steel,.75,8);axles.ball([x+d*L,YB+3,s*109],4.4,C.dk,.6)}}
+ // maglie con l'asola fra una balestra e l'altra (Dis. 528491): barra all'altezza degli occhi delle foglie, con una maglia asolata a ogni estremita'
+ for(let i=0;i<2;i++){const xa=AX[i]+117,xb=AX[i+1]-117,yl=86.4;axles.cyl([xa,yl,s*109],[xb,yl,s*109],2.4,2.4,[.14,.14,.15],.5,8);
+  for(const [xe,d] of[[xa,1],[xb,-1]]){const x0=xe+d*4,x1=xe+d*26;axles.box(Math.min(x0,x1),Math.max(x0,x1),yl-4.5,yl+4.5,...zz(107,111),C.dk,.55);
+   axles.box(Math.min(x0,x1)+5,Math.max(x0,x1)-5,yl-1.5,yl+1.5,...zz(106.6,111.4),[.02,.02,.02],.3)}}}
+const ASH=new Mesh();ASH.f=RCEN;
 // CENERARIO (Dis. 51018): vasca lunga 1495 mm sotto il focolaio, fondo inclinato (370 mm davanti, 778 mm dietro), larga circa 840 mm tra i longheroni,
 TAGI=TGN("CENERARIO (Dis. 51018): vasca lunga 1495 mm sotto il focolaio, fondo inclinato (370 mm davanti, 778 mm dietro), larga circa 840 mm");
 // sportelli di regolazione del tiraggio sul fondo e bordo rinforzato con fila di chiodi
@@ -1507,17 +1657,17 @@ for(const s of[]){const zz=[Math.min(s*112,s*122),Math.max(s*112,s*122)],T=262,R
 TAGI=TGN("Lamiera piena sopra la ruota portante (Dis. 528491, profilo del carrello): dalla traversa di testa al cilindro il vano sopra la ru");
 // che segue l'arco della ruota e arriva sotto il praticabile; stessa quota z delle lamiere dello sterzo
 TAGI=TGN("che segue l'arco della ruota e arriva sotto il praticabile; stessa quota z delle lamiere dello sterzo");
-{const R=128,T=330,xh=-696,yh=258,ea=25,eb=15;
+{const R=128,xh=-696,yh=258,ea=25,eb=15;
  // il telaio anteriore e' UNA lamiera sola, su un unico piano (z 97..111), che segue l'arco di sterzata della ruota portante; costruita a colonne convesse
  // cosi' il foro ovale per il tubo dell'aria e' un vuoto vero (si vede attraverso)
  const low=x=>{const dx=x-LX;return Math.max(140,Math.abs(dx)<R?RL+Math.sqrt(R*R-dx*dx):0)};
  for(const s of[-1,1]){const z0=s>0?97:-111,z1=s>0?111:-97;
-  for(let x=-826,st=4;x<-559;x+=st){st=(x>xh-ea-4&&x<xh+ea+1)?1.5:4;const x1=x+st,xm=x+st/2;let l0=low(x),l1=low(x1);
+  for(let x=-826,st=4;x<-559;x+=st){st=(x>xh-ea-4&&x<xh+ea+1)?1.5:4;const x1=x+st,T=x1<=-751?283:366,xm=x+st/2;let l0=low(x),l1=low(x1);
    const hole=xm>xh-ea&&xm<xh+ea;
    if(!hole)axles.prism([[x,l0],[x1,l1],[x1,T],[x,T]],z0,z1,C.red,.4);
    else{const h=eb*Math.sqrt(1-((xm-xh)/ea)**2),lo=yh-h,hi=yh+h;
     axles.prism([[x,l0],[x1,l1],[x1,lo],[x,lo]],z0,z1,C.red,.4);axles.prism([[x,hi],[x1,hi],[x1,T],[x,T]],z0,z1,C.red,.4)}}
-  for(let x=-815;x<-565;x+=18){const l=low(x)+8;if(l<T-12&&!(s>0&&Math.abs(x-xh)<ea+6))axles.ball([x,l,s*111.6],2.1,[.11,.11,.12],.5)}}}
+  for(let x=-815;x<-565;x+=18){const l=low(x)+8;if(l<(x<-750?271:352)&&!(s>0&&Math.abs(x-xh)<ea+6))axles.ball([x,l,s*111.6],2.1,[.11,.11,.12],.5)}}}
 // foro OVALE (Dis. 528491, ovale 225 mm in pianta): vuoto vero nella lamiera sinistra sotto il compressore; da li' passa l'unico tubo dell'aria verso il serbatoio fra i longheroni
 {const xh=-696,yh=258,k=C.blk;
  axles.tube([[-705,413,160],[-705,330,158],[-703,288,150],[-698,262,128],[-696,yh,108],[-696,yh,97]],4.4,k,.7);
@@ -1648,27 +1798,41 @@ TAGI=TGN("angolari di bordo sotto la cassa, ceppi del freno con pendini e albero
   // FRENO (STIMATO nei dettagli, posizione dei ceppi dalle foto 875.039/880.001): un ceppo davanti a ogni ruota accoppiata, sul cerchione (fuori dal longherone),
   // con testa porta-ceppo, pendino fissato a una staffa sul longherone e tiranti orizzontali fra le teste; leva trasversale dietro la terza sala tirata dal cilindro del freno
   {const th0=Math.asin((RD-RL)/RD),hy=RD-190*Math.sin(th0),H=[];
-   for(const x of AX){
-    const arc=(r,a0,a1,n)=>{const o=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;o.push([x-r*Math.cos(a),RD-r*Math.sin(a)])}return o};
-    axles.prism([...arc(182,th0-.2,th0+.2,6),...arc(171,th0+.2,th0-.2,6)],...zz(139,161),bk,.5);
-    axles.prism([...arc(192,th0-.11,th0+.11,3),...arc(182,th0+.11,th0-.11,3)],...zz(132,168),dkx,.5);
-    const h=[x-190*Math.cos(th0),hy];H.push(h);
+   // sala posteriore: ceppo DIETRO la ruota (foto 875.039, indicazione dell'utente); le altre due davanti
+   // foto 875.039 (foto_20): il ceppo posteriore e' basso e lungo, da ~20 a ~57 gradi sotto l'orizzontale, con il pendino quasi verticale
+   for(const x of AX){const sg=x==AX[2]?1:-1,rv=P=>sg>0?P.slice().reverse():P,tc=sg>0?.672:th0,dc=sg>0?.32:.2,dp=sg>0?.28:.11,nn=sg>0?12:6;
+    // sala posteriore (foto 875.039, foto_20): ceppo grosso e porta-ceppo fuso con due costole, orecchia del pendino a meta' e orecchia del tirante in basso, pendino dritto e verticale
+    if(sg>0){const P=(r,a)=>[x+r*Math.cos(a),RD-r*Math.sin(a)],ar=(r0,r1,a0,a1,n)=>{const o=[];for(let i=0;i<=n;i++)o.push(P(r1,a0+(a1-a0)*i/n));for(let i=n;i>=0;i--)o.push(P(r0,a0+(a1-a0)*i/n));return rv(o)};
+     axles.prism(ar(170,185,.36,1.0,14),...zz(139,161),bk,.5);
+     axles.prism(ar(185,193,.42,.94,12),...zz(136,164),dkx,.5);
+     for(const zc of[137.5,162.5])axles.prism(ar(193,197,.46,.9,10),...zz(zc-1.5,zc+1.5),dkx,.5);
+     const E1=P(199,.62),E2=P(197,.92);
+     for(const E of[E1,E2]){axles.cyl([E[0],E[1],sd*126],[E[0],E[1],sd*162],7,7,dkx,.5,14);axles.cyl([E[0],E[1],sd*122],[E[0],E[1],sd*166],2.8,2.8,C.steel,.8,8);axles.cyl([E[0],E[1],sd*164],[E[0],E[1],sd*169],4.4,4.4,C.steel,.8,6)}
+     axles.box(E1[0]-4.5,E1[0]+4.5,E1[1],240,...zz(120,128),dkx,.5);
+     axles.box(E1[0]-7,E1[0]+7,232,248,...zz(96,128),dkx,.5);axles.cyl([E1[0],240,sd*94],[E1[0],240,sd*130],3.2,3.2,C.steel,.8,8);
+     // asta trasversale bassa fra le orecchie in fondo ai due porta-ceppi posteriori, dietro le ruote sotto la trave (foto 875.039 da dietro, indicazione dell'utente); spessore stimato
+     if(sd>0)axles.cyl([E2[0],E2[1],-163],[E2[0],E2[1],163],3.2,3.2,dkx,.5,10);
+     H.push(E2);continue}
+    const arc=(r,a0,a1,n)=>{const o=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;o.push([x+sg*r*Math.cos(a),RD-r*Math.sin(a)])}return o};
+    axles.prism(rv([...arc(182,tc-dc,tc+dc,nn),...arc(171,tc+dc,tc-dc,nn)]),...zz(139,161),bk,.5);
+    axles.prism(rv([...arc(192,tc-dp,tc+dp,nn/2),...arc(182,tc+dp,tc-dp,nn/2)]),...zz(132,168),dkx,.5);
+    const h=[x+sg*190*Math.cos(tc),RD-190*Math.sin(tc)];H.push(h);
     axles.box(h[0]-4,h[0]+4,h[1]-8,h[1]+8,...zz(112,140),dkx,.5);
-    const T=[x-150,240],dx=h[0]-T[0],dy=h[1]-T[1],l=Math.hypot(dx,dy),nx=-dy/l*3.5,ny=dx/l*3.5;
-    axles.prism([[T[0]-nx,T[1]-ny],[h[0]-nx,h[1]-ny],[h[0]+nx,h[1]+ny],[T[0]+nx,T[1]+ny]],...zz(112,118),dkx,.5);
+    const T=[x+sg*150,240],dx=h[0]-T[0],dy=h[1]-T[1],l=Math.hypot(dx,dy),nx=-dy/l*3.5,ny=dx/l*3.5;
+    axles.prism(rv([[T[0]-nx,T[1]-ny],[h[0]-nx,h[1]-ny],[h[0]+nx,h[1]+ny],[T[0]+nx,T[1]+ny]]),...zz(112,118),dkx,.5);
     axles.box(T[0]-7,T[0]+7,232,248,...zz(96,120),dkx,.5);axles.cyl([T[0],240,sd*94],[T[0],240,sd*122],3.2,3.2,C.steel,.8,8);
     axles.cyl([h[0],h[1],sd*108],[h[0],h[1],sd*132],3,3,C.steel,.8,8)}
    // tiranti orizzontali fra le teste dei ceppi
-   for(let k=0;k<2;k++)axles.cyl([H[k][0],hy,sd*126],[H[k+1][0],hy,sd*126],2.6,2.6,dkx,.5,8);
-   // leva dalla testa del ceppo posteriore alla leva trasversale
-   {const a=[470,205],b=H[2],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy),nx=-dy/l*3,ny=dx/l*3;
+   for(let k=0;k<2;k++)axles.cyl([H[k][0],H[k][1],sd*126],[H[k+1][0],H[k+1][1],sd*126],2.6,2.6,dkx,.5,8);
+   // leva dalla leva trasversale al tirante fra il ceppo centrale e quello posteriore (che ora e' dietro la ruota: un tirante diretto attraverserebbe la boccola)
+   {const a=[470,205],b=[520,H[1][1]+(H[2][1]-H[1][1])*(520-H[1][0])/(H[2][0]-H[1][0])],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy),nx=-dy/l*3,ny=dx/l*3;
     axles.prism([[a[0]-nx,a[1]-ny],[b[0]-nx,b[1]-ny],[b[0]+nx,b[1]+ny],[a[0]+nx,a[1]+ny]],...zz(120,126),dkx,.5)}}}
  // cilindro del freno (stimato) fra i longheroni, davanti alla traversa, con stelo sulla leva trasversale
 TAGI=TGN("cilindro del freno (stimato) fra i longheroni, davanti alla traversa, con stelo sulla leva trasversale");
  axles.cyl([325,205,0],[425,205,0],27,27,[.2,.2,.21],.5,20);axles.cyl([321,205,0],[329,205,0],30,30,dkx,.5,20);axles.cyl([421,205,0],[429,205,0],30,30,dkx,.5,20);
  axles.cyl([429,205,0],[466,205,0],4,4,C.steel,.85,8);axles.box(462,478,196,214,-12,12,dkx,.5);axles.cyl([470,205,-124],[470,205,124],4.2,4.2,dkx,.5,10);
  for(const sd of[-1,1])axles.box(466,474,198,212,Math.min(sd*92,sd*128),Math.max(sd*92,sd*128),dkx,.5)}
-const DYNR=new Mesh(),DYNL=new Mesh(),XR=new Mesh();let DYN=DYNR;
+const DYNR=new Mesh(),DYNL=new Mesh(),XR=new Mesh();DYNR.f=DYNL.f=XR.f=RDYN;let DYN=DYNR;
 const rod=(a,b,w,z,c,s=.85,w2=w)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;
  DYN.prism([[a[0]-nx*w,a[1]-ny*w],[b[0]-nx*w2,b[1]-ny*w2],[b[0]+nx*w2,b[1]+ny*w2],[a[0]+nx*w,a[1]+ny*w]],z-3,z+3,c,s);
  for(const [p,r] of[[a,w*1.6],[b,w2*1.6]]){DYN.cyl([p[0],p[1],z-4],[p[0],p[1],z+4],r,r,c,s,16);DYN.cyl([p[0],p[1],z-5],[p[0],p[1],z+5],r*.42,r*.42,C.dk,.6,10)}};
@@ -1781,10 +1945,15 @@ function motion(th){DYNR.d.length=0;DYNL.d.length=0;XR.d.length=0;
     const wc=W(585,527,-135),nu=W(nx,527,-135),yy=527,zz=-135,rr=33,q3=(x,u,v)=>W(x,yy+u,zz+v);
     {const n0=W(nx-9,yy,zz),n1=W(nx+9,yy,zz);DYN.cyl(n0,n1,13,13,C.brass,.9,14)}
     DYN.cyl([nu[0],nu[1]-14,nu[2]],qA,3.6,3.6,C.steel,.9,12);DYN.ball([nu[0],nu[1]-14,nu[2]],5,C.steel,.9);DYN.ball(qA,5,C.steel,.9);
-    const rim=[];for(let i=0;i<=48;i++){const t=i*Math.PI/24+ang;rim.push(q3(585,rr*Math.sin(t),rr*Math.cos(t)))}DYN.tube(rim,3.2,C.blk,.7);
-    for(let i=0;i<3;i++){const t=ang+i*2.094+.6,t2=t+.5;DYN.tube([wc,q3(585,rr*.55*Math.sin(t2),rr*.55*Math.cos(t2)),q3(585,rr*Math.sin(t),rr*Math.cos(t))],2.2,C.blk,.7)}
-    const ka=ang-1.75,kp=q3(585,rr*Math.sin(ka),rr*Math.cos(ka)),kq=q3(599,rr*Math.sin(ka),rr*Math.cos(ka)),kb=q3(601,rr*Math.sin(ka),rr*Math.cos(ka));
-    DYN.cyl(kp,kq,2.6,2.6,C.blk,.7,8);DYN.ball(kb,4.5,[.75,.12,.1],.45);Object.assign(PT,{"Volantino d'inversione":wc,"Chiocciola della vite":nu,"Asta di rinvio":[(nu[0]+qA[0])/2,(nu[1]+qA[1])/2,(nu[2]+qA[2])/2]})}}DYN=D0;
+    // manovella a pera al posto del volantino (Dis. FS 52880 "Manubrio e ruote dentate del cambiamento di marcia", gr. 880, scala 1:1; nel Dis. 568863 sulla destra della cabina):
+    // piastra a pera girevole sul mozzo (Ø70), impugnatura di 145 mm all'estremita' stretta (190 mm dal centro), levetta d'arresto col pomolo sull'estremita' larga.
+    // Misure a 0,159 unita'/mm come le finestre della cabina; le ruote dentate dietro la piastra non sono fatte (coperte).
+    const du=-Math.cos(ang),dv=Math.sin(ang),pq=(x,s,w=0)=>q3(x,s*du+w*dv,s*dv-w*du);
+    for(let i=0;i<=14;i++){const s=i/14*30,r=14+(4-14)*Math.pow(i/14,.8);DYN.cyl(pq(583,s),pq(586,s),r,r,C.blk,.6,20)}
+    DYN.cyl(pq(578,0),pq(589,0),5.6,5.6,C.steel,.85,14);DYN.cyl(pq(589,0),pq(591,0),4,4,C.steel,.85,6);
+    DYN.cyl(pq(586,30),pq(605,30),2.1,2.1,C.blk,.6,10);DYN.cyl(pq(605,30),pq(609,30),2.6,2.1,C.blk,.6,10);DYN.ball(pq(609.5,30),2.4,C.blk,.6);
+    DYN.cyl(pq(587,-9),pq(587,-34),1.5,1,C.steel,.8,8);DYN.cyl(pq(586,-9),pq(589,-9),2.4,2.4,C.steel,.8,8);
+    DYN.ball(pq(587,-36),2.2,C.blk,.6);Object.assign(PT,{"Manovella d'inversione":wc,"Chiocciola della vite":nu,"Asta di rinvio":[(nu[0]+qA[0])/2,(nu[1]+qA[1])/2,(nu[2]+qA[2])/2]})}}DYN=D0;
    // leva di combinazione, tirante alla testa a croce, asta della valvola
    rod(pbP,ktP,5.6,Z(199),dk,.8);pz(ktP,6.5,194,206);pz(pbP,7,190,204);
    rod(paP,pbP,4.4,Z(196),sc);pz(paP,7,188,200);
@@ -1826,11 +1995,11 @@ function motion(th){DYNR.d.length=0;DYNL.d.length=0;XR.d.length=0;
  }}
 
 /* ---------- sezione longitudinale: interno di caldaia, focolaio e cilindro (coordinate finali) ---------- */
-const SM=new Mesh(),SP=new Mesh(),SD=new Mesh(),PM=new Mesh();
+const SM=new Mesh(),SP=new Mesh(),SD=new Mesh(),PM=new Mesh();SM.f=SP.f=SD.f=PM.f=RAUTO;
 // pannelli e luci traslucidi: lucido S = -3 - alfa, uv fissi (niente sfumatura)
 TAGI=TGN("pannelli e luci traslucidi: lucido S = -3 - alfa, uv fissi (niente sfumatura)");
 const PU=[.5,.5],fa=a=>-3-a;
-Mesh.prototype.pan=function(a,b,c,d,col,al){const n=norm(cross(sub(b,a),sub(c,a)));for(const p of[a,b,c,a,c,d])this.v(p,n,col,fa(al),PU)};
+Mesh.prototype.pan=function(a,b,c,d,col,al){const n=norm(cross(sub(b,a),sub(c,a))),m=mul(add(add(a,b),add(c,d)),.25),l=!this.q&&Math.hypot(...sub(a,c))<60;if(l)this.q=()=>m;for(const p of[a,b,c,a,c,d])this.v(p,n,col,fa(al),PU);if(l)this.q=null};
 Mesh.prototype.rect=function(x0,x1,y0,y1,z,col,al){this.pan([x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z],col,al)};
 // misure dai dati tecnici FS Gr.875 (N. Molino, Monografie Ferroviarie 3): forno 1330 x 1090 x 1210 mm sulla graticola,
 TAGI=TGN("misure dai dati tecnici FS Gr.875 (N. Molino, Monografie Ferroviarie 3): forno 1330 x 1090 x 1210 mm sulla graticola,");
@@ -1843,7 +2012,7 @@ const STEAMR=sd=>{const K=[[565,126.3],[483,148.7],[412,165.6],[346,172.6],[300,
  const w=m.map(p=>{const q=warp(p);return[q[0],q[1],sd*q[2]]});w.push([-483,272,sd*185]);return w};
 const SEC={by:609,br:104,yw:660,fx0:225,fx1:522,fy0:365,fy1:635,wx0:210,wx1:537,wy0:350,wy1:715,
  door:{x:552,y0:397,y1:483,w:43},tp:-478,sb0:-735,ch:-617,dome:154,cyc:162.6,cyx:-483,cyr:43.5,cz:185};
-const FB=new Mesh();
+const FB=new Mesh();FB.f=RFOR;
 // FORNO (Dis. 2146914): focolaio in rame con graticola inclinata verso la tubiera (1330 x 1090 mm, alto 1210 mm), piastra posteriore inclinata di circa 5 gradi,
 TAGI=TGN("FORNO (Dis. 2146914): focolaio in rame con graticola inclinata verso la tubiera (1330 x 1090 mm, alto 1210 mm), piastra posteriore");
 // camicia d'acqua di circa 80 mm, anello di fondazione, tiranti da 25/27 mm, due passi d'uomo e tappi di lavaggio sulla fiancata
@@ -2103,7 +2272,7 @@ const IMP=[
   flows:[]},
  {id:'vapore',name:'Vapore ai cilindri',view:[.12,.06,1,[0,430,0]],sec:true,
   desc:'Il vapore saturo a 12 kg/cm² si raccoglie nel duomo. Con la leva del regolatore il macchinista apre la valvola nel duomo e il vapore scende nel tubo interno fino alla camera a fumo, poi ai cassetti dei cilindri. La vite d\'inversione sposta i cassetti per la marcia avanti o indietro e per l\'ammissione. Il vapore usato esce dallo scappamento e dal camino.',
-  parts:[['Regolatore nel duomo',[154,880,0,'f']],['Collettore forato',[154,934,-12,'f']],['Asta del regolatore',[340,702,-6,'f']],['Leva del regolatore',[568,535,-86]],['Vite d\'inversione',[585,527,-135]],['Raccordo a T del vapore',[-546.8,650,0]],['Valvola sul raccordo (cappello traforato, funzione non certa)',[-546.8,766,0]],['Rubinetti e leva (funzione non chiara)',[-472.9,720,0]],['Tubo del vapore al cilindro',[-483,483,141,'f']],['Cassetto e cilindro',[-483,262,185,'f']],['Scappamento e camino',[-617,950,0,'f']]],
+  parts:[['Regolatore nel duomo',[154,880,0,'f']],['Collettore forato',[154,934,-12,'f']],['Asta del regolatore',[340,702,-6,'f']],['Leva del regolatore',[568,535,-86]],['Vite d\'inversione',[585,527,-135]],['Raccordo a T del vapore',[-546.8,650,0]],['Valvola sul raccordo (cappello traforato, funzione non certa)',[-546.8,766,0]],['Tubo del vapore al cilindro',[-483,483,141,'f']],['Cassetto e cilindro',[-483,262,185,'f']],['Scappamento e camino',[-617,950,0,'f']]],
   flows:[]},
  {id:'sicurezza',name:'Sicurezza e fischio',view:[.45,.22,.5,[400,700,0]],
   desc:'Sul cupolino davanti alla cabina ci sono le due valvole di sicurezza, che si aprono da sole e scaricano vapore quando la pressione supera i 12 kg/cm², e il fischio, comandato dalla cabina con un tirante. Il manometro della caldaia in cabina mostra la pressione.',
@@ -2115,7 +2284,7 @@ const IMP=[
   flows:[[SAND,22,[[-227,760,0],[-227,716,62],[-244,672,107],[-256,640,116],[-297,540,134],[-362,420,150],[-362,300,150],[-362,150,150],[-362,60,150],[-350,30,150]]],[SAND,22,[[-227,760,0],[-227,716,62],[-210,672,107],[-187,640,116],[-108,540,134],[17,420,150],[17,300,150],[17,150,150],[17,60,150],[29,30,150]]],[SAND,22,[[-227,760,0],[-227,716,-62],[-244,672,-107],[-256,640,-116],[-297,540,-134],[-362,420,-150],[-362,300,-150],[-362,150,-150],[-362,60,-150],[-350,30,-150]]],[SAND,22,[[-227,760,0],[-227,716,-62],[-210,672,-107],[-187,640,-116],[-108,540,-134],[17,420,-150],[17,300,-150],[17,150,-150],[17,60,-150],[29,30,-150]]]]},
  {id:'cabina',name:'Comandi in cabina',cab:true,view:[1.5708,.1,.72,[0,0,0]],
   desc:'La parete posteriore della caldaia copiata dalla foto della cabina a Pietrarsa (la caldaia è la stessa per i gruppi 851, 875 e 880). Quale manometro misuri cosa è la disposizione più probabile secondo gli impianti FS dell\'epoca: la foto non lo dice.',
-  parts:[['Caldaia',[552,711,57]],['Serbatoio aria',[552,711,33],1],['Condotta freno',[552,711,10]],['Riscaldamento',[552,713,-17],1],['Indicatori di livello',[556,640,30]],['Prese vapore iniettori',[572,655,84]],['Leva del regolatore',[568,535,-86]],['Porta del forno',[556,452,0]],['Rubinetto del freno',[558,592,-132]],['Vite d\'inversione',[585,527,-135]]],
+  parts:[['Caldaia',[551,769,0]],['Serbatoio aria',[551,721,-51],1],['Condotta freno',[551,724,-82]],['Riscaldamento',[551,721,-101],1],['Indicatori di livello',[556,640,30]],['Fontana del vapore',[562,714,0]],['Leva del regolatore',[568,535,-86]],['Porta del forno',[556,452,0]],['Rubinetto del freno',[558,592,-132]],['Manovella d\'inversione',[585,527,-135]]],
   flows:[]}];
 IMP.forEach(S=>{S.P=S.parts.map(([n,p,dn])=>[n,Wf(p),dn]);S.F=S.flows.map(([c,sp,pts])=>({c,sp,P:mkPath(pts.map(Wf))}))});
 let imp=false,impS=null;
@@ -2145,12 +2314,12 @@ function exList(all){let el=document.getElementById('exl');if(!el){el=document.c
  const col=el.dataset.c==='1'&&innerWidth<600;el.innerHTML=col?'<b>Elenco pezzi ▸</b>':(innerWidth<600?'<b>Elenco pezzi ▾</b>':'')+h;el.style.overflow='auto'}
 function exLabels(VP){const el=document.getElementById('lbls');if(ex<.5){el.innerHTML='';return}
  const r=cv.getBoundingClientRect();let h='',i=0;const all=EXS.map(q=>[q[0],q[1],q[2]]).concat(Object.entries(PT).map(([n,p])=>[n,p,'biellismi']));
- for(const [n,p0,g] of all){const o=exOff(g,1),p=[p0[0]+o[0],p0[1]+o[1],p0[2]+o[2]];i++;
+ for(const [n,p1,g] of all){const o=exOff(g,1),p0=RAUTO(p1),p=[p0[0]+o[0],p0[1]+o[1],p0[2]+o[2]];i++;
   const x=VP[0]*p[0]+VP[4]*p[1]+VP[8]*p[2]+VP[12],y=VP[1]*p[0]+VP[5]*p[1]+VP[9]*p[2]+VP[13],w=VP[3]*p[0]+VP[7]*p[1]+VP[11]*p[2]+VP[15];
   if(w<=0)continue;const sx=r.left+(x/w+1)/2*r.width,sy=r.top+(1-y/w)/2*r.height;if(sx<0||sy<0||sx>innerWidth||sy>innerHeight)continue;
   h+=`<div class="lb" style="left:${sx.toFixed(0)}px;top:${sy.toFixed(0)}px;opacity:${Math.min(1,(ex-.5)*3)};padding:1px 6px"><b style="margin:0">${i}</b></div>`}el.innerHTML=h;exList(all)}
 function impLabels(VP){if(ex>.01||exT>0){exLabels(VP);return}const el=document.getElementById('lbls');if(!imp||!impS||document.body.classList.contains('rot')){el.innerHTML='';return}
- const r=cv.getBoundingClientRect();let h='';impS.P.forEach(([n,p,dn],i)=>{const x=VP[0]*p[0]+VP[4]*p[1]+VP[8]*p[2]+VP[12],y=VP[1]*p[0]+VP[5]*p[1]+VP[9]*p[2]+VP[13],w=VP[3]*p[0]+VP[7]*p[1]+VP[11]*p[2]+VP[15];
+ const r=cv.getBoundingClientRect();let h='';impS.P.forEach(([n,p1,dn],i)=>{const p=RAUTO(p1),x=VP[0]*p[0]+VP[4]*p[1]+VP[8]*p[2]+VP[12],y=VP[1]*p[0]+VP[5]*p[1]+VP[9]*p[2]+VP[13],w=VP[3]*p[0]+VP[7]*p[1]+VP[11]*p[2]+VP[15];
   if(w<=0)return;const sx=r.left+(x/w+1)/2*r.width,sy=r.top+(1-y/w)/2*r.height;if(sx<0||sy<0||sx>innerWidth||sy>innerHeight)return;
   h+=`<div class="lb${dn?' dn':''}" style="left:${sx.toFixed(0)}px;top:${sy.toFixed(0)}px"><b>${i+1}</b>${n}</div>`});el.innerHTML=h}
 
@@ -2176,9 +2345,9 @@ return 1.-.75*occ/12.;}
 vec3 sky(vec3 R){vec3 c=mix(vec3(.16,.14,.12),vec3(.62,.66,.72),smoothstep(-.3,.08,R.y));c=mix(c,vec3(.86,.9,.97),smoothstep(.1,.75,R.y));
 c+=vec3(.9)*smoothstep(.3,.36,R.y)*(1.-smoothstep(.5,.58,R.y));c+=vec3(.5)*smoothstep(.93,.99,abs(R.x));return c;}
 void main(){
-if(sec>.5&&inner<.5&&S>=0.&&P.x>526.&&P.x<567.&&P.y>397.&&P.y<483.&&abs(P.z)<43.)discard;
-if(sec>.5&&inner<.5&&S>=0.&&P.x>212.&&P.x<535.&&P.y>352.&&P.y<713.&&P.z>-139.&&P.z<.6)discard;
-if(sec>.5&&S>-2.5&&!(S<0.&&S>-1.5)&&((P.z>.5&&P.y>340.)||(P.z>185.5&&P.x>-590.&&P.x<-395.&&P.y>80.&&P.y<340.)))discard;
+if(sec>.5&&inner<.5&&S>=0.&&P.x>526.&&P.x<567.&&P.y>397.&&P.y<483.&&abs(P.z)<60.)discard;
+if(sec>.5&&inner<.5&&S>=0.&&P.x>212.&&P.x<535.&&P.y>352.&&P.y<713.&&P.z>-158.&&P.z<.6)discard;
+if(sec>.5&&S>-2.5&&!(S<0.&&S>-1.5)&&((P.z>.5&&P.y>340.)||(P.z>226.5&&P.x>-590.&&P.x<-395.&&P.y>80.&&P.y<340.)))discard;
 if(depthPass>.5){if(U.x>-.5&&S>=0.&&texture2D(tx,U).a<.4)discard;float dd=depthLin>.5?min(1./gl_FragCoord.w/8000.,.999):gl_FragCoord.z;vec4 e=fract(dd*vec4(1.,255.,65025.,16581375.));gl_FragColor=e-e.yzww*vec4(1./255.,1./255.,1./255.,0.);return;}
 vec3 bg=vec3(.663,.69,.722);
 if(clipX>0.&&S>=0.&&P.x<clipX)discard;
@@ -2209,7 +2378,7 @@ const U=n=>gl.getUniformLocation(pr,n),loc=['p','n','c','s','u'].map(n=>gl.getAt
 // portello della camera a fumo: costruito chiuso e ruotato attorno alla cerniera verticale (x -807, z 106), si apre verso l'esterno
 TAGI=TGN("portello della camera a fumo: costruito chiuso e ruotato attorno alla cerniera verticale (x -807, z 106), si apre verso l'esterno");
 const SDR=new Mesh();let sdA=0,sdT=0;
-function sdoor(a){SDR.d.length=0;const D=new Mesh();
+function sdoor(a){SDR.d.length=0;const D=new Mesh();D.f=false;
 // portello circolare bombato con bordo
 TAGI=TGN("portello circolare bombato con bordo");
 {const R0=92,H=7,X0=-810,Rs=(R0*R0+H*H)/(2*H),xs=r=>X0-(H-(Rs-Math.sqrt(Rs*Rs-r*r))),rs=[92,88,82,75,67,58,48,38,28,18,8];
@@ -2228,13 +2397,13 @@ TAGI=TGN("volantino circolare di chiusura al centro con maniglia in ottone");
   for(let i=0;i<3;i++){const a=i*Math.PI/3+.5;D.tube([[xw-4,BY+17*Math.sin(a),17*Math.cos(a)],[xw-4,BY-17*Math.sin(a),-17*Math.cos(a)]],2,C.blk,.8)}}
  D.tube([[xw-7,BY,0],[xw-9,BY-30,4]],3.6,C.brass,.9);D.ball([xw-9,BY-31,4],4.2,C.brass,.9);}
 
- const c=Math.cos(a),sn=Math.sin(a),hx=lerpT(XB,-807),hz=106,R=q=>{const dx=q[0]-hx,dz=q[2]-hz;return[hx+dx*c+dz*sn,q[1],hz-dx*sn+dz*c]},Rn=n=>[n[0]*c+n[2]*sn,n[1],-n[0]*sn+n[2]*c];
- for(let k=0;k<D.d.length;k+=12){const p=R(warp([D.d[k],D.d[k+1],D.d[k+2]])),n=Rn([D.d[k+3],D.d[k+4],D.d[k+5]]);SDR.d.push(...p,...n,...D.d.slice(k+6,k+12))}}
+ const c=Math.cos(a),sn=Math.sin(a),hx=lerpT(XB,-807),hz=106*RK,R=q=>{const dx=q[0]-hx,dz=q[2]-hz;return[hx+dx*c+dz*sn,q[1],hz-dx*sn+dz*c]},Rn=n=>[n[0]*c+n[2]*sn,n[1],-n[0]*sn+n[2]*c];
+ for(let k=0;k<D.d.length;k+=12){const p=R(RSHELL(warp([D.d[k],D.d[k+1],D.d[k+2]]))),n=Rn([D.d[k+3],D.d[k+4],D.d[k+5]]);SDR.d.push(...p,...n,...D.d.slice(k+6,k+12))}}
 sdoor(0);
 // coperchio dello sportello sul tetto: costruito chiuso e ruotato attorno alla cerniera (x 592, y 884)
 TAGI=TGN("coperchio dello sportello sul tetto: costruito chiuso e ruotato attorno alla cerniera (x 592, y 884)");
 const HT=new Mesh();let hatchA=0,hatchT=0;
-function hatch(a){HT.d.length=0;const H=new Mesh();
+HT.f=false;function hatch(a){HT.d.length=0;const H=new Mesh();H.f=false;
  // coperchio a cupola bassa con la stessa forma arrotondata, bordo che scende oltre il telaio; cerniere sul lato caldaia (x 592)
 TAGI=TGN("coperchio a cupola bassa con la stessa forma arrotondata, bordo che scende oltre il telaio; cerniere sul lato caldaia (x 592)");
  {const L=[stad(628,0,38,90),stad(628,0,34,86),stad(628,0,24,74),stad(628,0,10,58)],Y=[884,889,892,893.5],n=L[0].length;
@@ -2246,23 +2415,24 @@ TAGI=TGN("coperchio a cupola bassa con la stessa forma arrotondata, bordo che sc
  H.sweep([[652,881,-14],[652,873,-14],[652,873,14],[652,881,14]],1.8,C.dk,.7,8,false);
  for(const z of[-50,50]){H.box(590,618,889,891,z-6,z+6,C.dk,.7);H.cyl([590,885,z-8],[590,885,z+8],3.2,3.2,C.dk,.7,8)}
  const c=Math.cos(a),sn=Math.sin(a),R=q=>{const dx=q[0]-590,dy=q[1]-885;return[590+dx*c-dy*sn,885+dx*sn+dy*c,q[2]]},Rn=n=>[n[0]*c-n[1]*sn,n[0]*sn+n[1]*c,n[2]];
- for(let k=0;k<H.d.length;k+=12){const p=warp(R([H.d[k],H.d[k+1],H.d[k+2]])),n=Rn([H.d[k+3],H.d[k+4],H.d[k+5]]);HT.d.push(...p,...n,...H.d.slice(k+6,k+12))}
+ for(let k=0;k<H.d.length;k+=12){const p=RCAB(warp(R([H.d[k],H.d[k+1],H.d[k+2]]))),n=Rn([H.d[k+3],H.d[k+4],H.d[k+5]]);HT.d.push(...p,...n,...H.d.slice(k+6,k+12))}
  // asta di sostegno con le tacche, dal bordo posteriore del telaio al coperchio
 TAGI=TGN("asta di sostegno con le tacche, dal bordo posteriore del telaio al coperchio");
- if(a>.02){const tip=warp(R([660,880,-40]));HT.tube([warp([664,874,-40]),tip],2,C.dk,.7);HT.ball(tip,3,C.dk,.7)}}
+ if(a>.02){const tip=RCAB(warp(R([660,880,-40])));HT.tube([RCAB(warp([664,874,-40])),tip],2,C.dk,.7);HT.ball(tip,3,C.dk,.7)}}
 hatch(0);
-// coperchio della carbonaia: due lamiere piane incernierate verso la cabina, con anello di presa e bordo ripiegato
-TAGI=TGN("coperchio della carbonaia: due lamiere piane incernierate verso la cabina, con anello di presa e bordo ripiegato");
+// coperchio della carbonaia: due lamiere piane incernierate sul bordo posteriore (apertura invertita su indicazione dell'utente, da un video), con anello di presa verso la cabina e bordo ripiegato
+TAGI=TGN("coperchio della carbonaia: due lamiere piane incernierate sul bordo posteriore, con anello di presa verso la cabina e bordo ripiegato");
 // (foto della 835.001 a Pietrarsa, stessa soluzione FS per le locomotive-tender). Chiuso di serie; il pulsante lo apre.
 TAGI=TGN("(foto della 835.001 a Pietrarsa, stessa soluzione FS per le locomotive-tender). Chiuso di serie; il pulsante lo apre.");
 const CL=new Mesh();let lidA=0,lidT=0;
-function lid(a){CL.d.length=0;const H=new Mesh(),lc=[.13,.13,.14];
+CL.f=false;function lid(a){CL.d.length=0;const H=new Mesh(),lc=[.13,.13,.14];H.f=false;
  for(const sd of[-1,1]){const z0=Math.min(sd*2,sd*222),z1=Math.max(sd*2,sd*222);
   H.box(960,1046,594,597,z0,z1,lc,.45);H.box(1043,1046,588,594,z0,z1,lc,.45);H.box(960,1046,588,594,sd>0?z1-3:z0,sd>0?z1:z0+3,lc,.45);
   for(const z of[sd*40,sd*112,sd*186]){H.cyl([958,595,z-9],[958,595,z+9],3.2,3.2,lc,.6,8);H.box(958,982,596,597.5,z-7,z+7,lc,.5)}
   const zc=sd*112,P=[];for(let i=0;i<=24;i++){const t=i*Math.PI/12;P.push([1026+7*Math.cos(t),598.6,zc+7*Math.sin(t)])}H.tube(P,1.3,lc,.7);H.box(1031,1035,597,600,zc-2,zc+2,lc,.6)}
- const c=Math.cos(a),sn=Math.sin(a),Rp=q=>{const dx=q[0]-958,dy=q[1]-595;return[958+dx*c-dy*sn,595+dx*sn+dy*c,q[2]]},Rn=n=>[n[0]*c-n[1]*sn,n[0]*sn+n[1]*c,n[2]];
- for(let k=0;k<H.d.length;k+=12){const p=warp(Rp([H.d[k],H.d[k+1],H.d[k+2]])),n=Rn([H.d[k+3],H.d[k+4],H.d[k+5]]);CL.d.push(...p,...n,...H.d.slice(k+6,k+12))}}
+ // costruito come prima e specchiato attorno al centro del coperchio (x 1003): cerniere dietro (x 1048), anello e bordo libero davanti; ruota attorno alla cerniera posteriore
+ const c=Math.cos(-a),sn=Math.sin(-a),CE=RCARB(warp([1048,595,0])),Rp=q=>{const dx=q[0]-CE[0],dy=q[1]-CE[1];return[CE[0]+dx*c-dy*sn,CE[1]+dx*sn+dy*c,q[2]]},Rn=n=>[n[0]*c-n[1]*sn,n[0]*sn+n[1]*c,n[2]];
+ for(let k=0;k<H.d.length;k+=12){const p=Rp(RCARB(warp([2006-H.d[k],H.d[k+1],H.d[k+2]]))),n=Rn([-H.d[k+3],H.d[k+4],H.d[k+5]]);CL.d.push(...p,...n,...H.d.slice(k+6,k+12))}}
 lid(0);
 function buf(m,dyn){const b=gl.createBuffer();const o={b,n:0,up(){gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.d),dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);o.n=m.d.length/12}};o.mesh=m;o.up();return o}
 const bG=buf(GL),bR=buf(RR),bW=buf(RW),bF=buf(FL),bLm=buf(LM),bLr=buf(LR),bM=buf(M),bCYB=buf(CYB),bED=buf(ED,true),bT=buf(TR),bD=buf(WD),bL=buf(WL),bA=buf(axles),bFB=buf(FB),bASH=buf(ASH);motion(0);const bHT=buf(HT,true),bSDR=buf(SDR,true),bCL=buf(CL,true),bYL=buf(DYNL,true),bYR=buf(DYNR,true),bXR=buf(XR,true),bY={up(){bYL.up();bYR.up();bXR.up()}},bSM=buf(SM),bSP=buf(SP),bSD=buf(SDR,true),bPM=buf(PM,true);
@@ -2338,8 +2508,8 @@ TAGI=TGN("trasparenza per gruppi: GHOST[nome]=alfa (1 pieno, 0..1 trasparente, 0
   put('corpo',bM,mo('corpo'));put('corpo',bCYB,mo('corpo'));if(bED.n)put('corpo',bED,mo('corpo'));if(!cab){put('rivestimenti',bR,mo('rivestimenti'));put('sportelli',bHT,mo('sportelli'));put('sportelli',bSDR,mo('sportelli'));put('sportelli',bCL,mo('sportelli'));put('rivestimenti',bW,mo('rivestimenti'))}
   put('telaio',bA,mo('telaio'));put('forno',bFB,mo('forno'));put('cenerario',bASH,mo('cenerario'));if(track)put('binario',bT,mo('binario'));if(lamps)put('fanali',bLm,mo('fanali'));if(lamps&&!cab)put('fanali',bLr,mo('fanali'));
   for(const s of[1,-1]){const off=s<0?1.5708:0,o=exOff('ruote',s);
-   for(const x of AX)put('ruote',bD,model(x+o[0],RD+o[1],s*150+o[2],th+off,s));
-   put('ruote',bL,model(LX+o[0],RL+o[1],s*150+o[2],th*RD/RL,s))}
+   for(const x of AX)put('ruote',bD,model(x+o[0],RD+o[1],s*ZR0+o[2],th+off,s));
+   put('ruote',bL,model(LX+o[0],RL+o[1],s*ZR0+o[2],th*RD/RL,s))}
   {const o=exOff('biellismi',1),q=exOff('biellismi',-1);put('biellismi',bYL,model(o[0],o[1],o[2]));put('biellismi',bYR,model(q[0],q[1],q[2]))}
   if(sec){const I=model();gl.uniform1f(U('inner'),1);draw(bSM,I);draw(bSD,I);
   // trasmissione dell'inversione (volantino in cabina sul lato destro, vite, chiocciola, asta, albero): in trasparenza attraverso il taglio
@@ -2596,9 +2766,14 @@ cv.addEventListener('pointerup',e=>{if(!on||!d0||Math.hypot(e.clientX-d0[0],e.cl
 <script>
 // STRUMENTO "Modifica" (solo tubi): si tocca un tubo, si trascinano i suoi punti nel piano dello schermo, e "Copia modifiche" prepara il testo da incollare in chat.
 // Le modifiche restano solo in questo browser (localStorage): il modello nel codice non cambia.
-(()=>{const $=id=>document.getElementById(id),B=$('edb'),P=$('edp'),S=$('eds'),KEY='loco875_tubi',NS='http://www.w3.org/2000/svg';
+(()=>{const $=id=>document.getElementById(id),B=$('edb'),P=$('edp'),S=$('eds'),KEY='loco875_tubi_p2',NS='http://www.w3.org/2000/svg';
 const AMP=[0,50,100,200,1e9],AMPN=['solo il punto','50 mm','100 mm','200 mm','tutto il tubo'],BLU=[.10,.42,.95];
-let on=false,sel=null,pi=0,amp=1,undo=[],d0=null,drag=null,seen=null,old=[],msg='';
+let on=false,sel=null,psel=null,pi=0,amp=1,undo=[],d0=null,drag=null,seen=null,old=[],msg='';const PKEY='loco875_pezzi3';
+// PEZZI rigidi: si spostano interi; b0 = scatola dei vertici originali
+PEZZI.forEach(p=>{const d=p.m.d,a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];for(let k=p.i0;k<p.i1;k+=12)for(let j=0;j<3;j++){a[j]=Math.min(a[j],d[k+j]);b[j]=Math.max(b[j],d[k+j])}p.b0=[a,b]});
+const pc=p=>[0,1,2].map(j=>(p.b0[0][j]+p.b0[1][j])/2+p.off[j]),pmov=p=>p.off.some(v=>Math.abs(v)>.01);
+function pto(p,o){const d=p.m.d,v=[0,1,2].map(j=>o[j]-p.off[j]);for(let k=p.i0;k<p.i1;k+=12)for(let j=0;j<3;j++)d[k+j]+=v[j];p.off=o.slice();gl.bindBuffer(gl.ARRAY_BUFFER,bA.b);gl.bufferSubData(gl.ARRAY_BUFFER,p.i0*4,new Float32Array(d.slice(p.i0,p.i1)));dirty=true}
+function ppick(x,y){const h=window.HIT875(x,y);if(!h)return null;let best=null,bv=1e18;for(const p of PEZZI){const a=p.b0[0].map((v,j)=>v+p.off[j]-3),b=p.b0[1].map((v,j)=>v+p.off[j]+3);if([0,1,2].every(j=>h.p[j]>=a[j]&&h.p[j]<=b[j])){const vol=(b[0]-a[0])*(b[1]-a[1])*(b[2]-a[2]);if(vol<bv){bv=vol;best=p}}}return best}
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),cp=q=>q.map(p=>p.slice()),cur=t=>t.e||t.o,r1=v=>Math.round(v*10)/10;
 // identita' del tubo: dipende dai suoi punti originali, cosi' una modifica vecchia non finisce su un tubo diverso
 {const n={};TUBI.forEach((t,i)=>{t.n=i+1;t.o={p:t.u.map(u=>t.ax[u].slice()),u:t.u.slice(),x:[],r:t.r};t.e=null;let k=0;for(const c of t.key)k=(k*31+c.charCodeAt(0))|0;const s=(k>>>0).toString(36);n[s]=(n[s]||0)+1;t.id=s+(n[s]>1?'-'+n[s]:'')})}
@@ -2625,45 +2800,45 @@ function pick(x,y){const L=[],H=cv.getBoundingClientRect().height;for(const t of
  L.sort((a,b)=>a.e-b.e||a.s[2]-b.s[2]);
  for(const k of L.slice(0,6)){const h=window.HIT875(k.s[0],k.s[1]);if(!h||dot(sub(h.p,CAM.eye),CAM.F)>k.s[2]-k.r*1.3-3)return k.t}return null}
 const nome=t=>'Tubo '+t.n+' · '+TN[t.tag].split(': ')[0].slice(0,90).replace(/\s*\([^)]*$/,''),lato=t=>{const z=t.o.p.reduce((s,p)=>s+p[2],0)/t.o.p.length;return Math.abs(z)<15?'centro':z>0?'lato sinistro':'lato destro'};
-function ui(){const n=TUBI.filter(t=>t.e).length;B.textContent='✏️ Modifica'+(n?' ('+n+')':'');B.classList.toggle('on',on);P.style.display=on?'block':'none';S.style.display=on&&sel?'block':'none';$('ed_t').style.display=sel?'':'none';
- $('ed_n').textContent=sel?nome(sel):'Tocca un tubo';const c=sel&&cur(sel);
- $('ed_i').textContent=(sel?lato(sel)+' · raggio '+r1(c.r)+' · punto '+(pi+1)+' di '+c.p.length+': x '+r1(c.p[pi][0])+' y '+r1(c.p[pi][1])+' z '+r1(c.p[pi][2])+'. Trascina le palline; le frecce spostano di 1 mm.':'Diventa blu e compaiono i suoi punti.')+(old.length?' '+old.length+' modifiche vecchie non applicate: quel tubo nel modello è cambiato.':'')+(msg?' '+msg:'');msg='';
+function ui(){const n=TUBI.filter(t=>t.e).length+PEZZI.filter(pmov).length;B.textContent='✏️ Modifica'+(n?' ('+n+')':'');B.classList.toggle('on',on);P.style.display=on?'block':'none';S.style.display=on&&(sel||psel)?'block':'none';$('ed_t').style.display=sel||psel?'':'none';$('ed_t').children[1].style.display=psel?'none':'';
+ $('ed_n').textContent=psel?'Pezzo · '+psel.name:sel?nome(sel):'Tocca un tubo o un pezzo';const c=sel&&cur(sel);
+ $('ed_i').textContent=(psel?(()=>{const q=pc(psel);return 'centro x '+r1(q[0])+' y '+r1(q[1])+' z '+r1(q[2])+' · spostato di '+psel.off.map(r1).join(', ')+'. Trascina la pallina; le frecce spostano di 1 mm.'})():sel?lato(sel)+' · raggio '+r1(c.r)+' · punto '+(pi+1)+' di '+c.p.length+': x '+r1(c.p[pi][0])+' y '+r1(c.p[pi][1])+' z '+r1(c.p[pi][2])+'. Trascina le palline; le frecce spostano di 1 mm.':'Diventa blu e compaiono i suoi punti.')+(old.length?' '+old.length+' modifiche vecchie non applicate: quel tubo nel modello è cambiato.':'')+(msg?' '+msg:'');msg='';
  $('ed_a').textContent='Segue: '+AMPN[amp];$('ed_u').disabled=!undo.length;$('ed_c').disabled=!n;$('ed_z').disabled=!n&&!old.length;if(sel){$('ed_d').disabled=pi==0||pi==c.p.length-1;$('ed_r').disabled=!sel.e}}
-function store(){try{const a=TUBI.filter(t=>t.e).map(t=>({id:t.id,...t.e})).concat(old);a.length?localStorage.setItem(KEY,JSON.stringify(a)):localStorage.removeItem(KEY)}catch(e){}}
+function store(){try{const pz={};PEZZI.filter(pmov).forEach(p=>pz[p.name]=p.off);Object.keys(pz).length?localStorage.setItem(PKEY,JSON.stringify(pz)):localStorage.removeItem(PKEY)}catch(e){}try{const a=TUBI.filter(t=>t.e).map(t=>({id:t.id,...t.e})).concat(old);a.length?localStorage.setItem(KEY,JSON.stringify(a)):localStorage.removeItem(KEY)}catch(e){}}
 const dup=c=>({p:cp(c.p),u:c.u.slice(),x:c.x.slice(),r:c.r}),snap=()=>{undo.push([[sel,sel.e&&dup(sel.e)]]);if(undo.length>200)undo.shift()},edit=()=>sel.e||(sel.e=dup(sel.o)),done=()=>{refresh();store();$('ed_x').style.display='none';ui()};
 // sposta il punto pi di v; i vicini lo seguono in proporzione alla distanza lungo il tubo
 function move(base,v){const e=edit(),A=AMP[amp],s=[0];for(let i=1;i<base.length;i++)s.push(s[i-1]+dist(base[i],base[i-1]));
  e.p=base.map((p,i)=>{const d=Math.abs(s[i]-s[pi]),k=i==pi||A>1e8?1:d<A?.5*(1+Math.cos(Math.PI*d/A)):0;return[p[0]+v[0]*k,p[1]+v[1]*k,p[2]+v[2]*k]})}
 // palline
-function dots(){if(!on||!sel||!CAM)return;const q=cur(sel).p;while(S.childNodes.length<q.length){const c=document.createElementNS(NS,'circle'),i=S.childNodes.length;c.onpointerdown=e=>grab(e,i,c);c.onpointermove=slide;c.onpointerup=c.onpointercancel=drop;c.onwheel=e=>cv.onwheel(e);c.oncontextmenu=e=>e.preventDefault();S.appendChild(c)}
+function dots(){if(!on||(!sel&&!psel)||!CAM)return;const q=psel?[pc(psel)]:cur(sel).p;while(S.childNodes.length<q.length){const c=document.createElementNS(NS,'circle'),i=S.childNodes.length;c.onpointerdown=e=>grab(e,i,c);c.onpointermove=slide;c.onpointerup=c.onpointercancel=drop;c.onwheel=e=>cv.onwheel(e);c.oncontextmenu=e=>e.preventDefault();S.appendChild(c)}
  const sh=[];[...S.childNodes].forEach((c,i)=>{let v=i<q.length;if(v){const s=scr(q[i]);v=s[2]>60&&(drag||i==pi||i==0||i==q.length-1||sh.every(o=>Math.hypot(o[0]-s[0],o[1]-s[1])>16));if(v){sh.push(s);c.setAttribute('cx',s[0]);c.setAttribute('cy',s[1])}}c.setAttribute('r',i==pi?9:7);c.setAttribute('class',i==pi?'s':'');c.style.display=v?'':'none'})}
-function grab(e,i,c){if(drag||e.button)return;e.preventDefault();c.setPointerCapture(e.pointerId);pi=i;const b=cp(cur(sel).p);drag={id:e.pointerId,x:e.clientX,y:e.clientY,b,k:2*scr(b[i])[2]*CAM.t/cv.clientHeight,go:false};dots();ui()}
-function slide(e){if(!drag||e.pointerId!=drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.go){if(Math.hypot(dx,dy)<3)return;drag.go=true;snap()}
- move(drag.b,[0,1,2].map(j=>(CAM.Rv[j]*dx-CAM.Uv[j]*dy)*drag.k));refresh();ui()}
+function grab(e,i,c){if(drag||e.button)return;e.preventDefault();c.setPointerCapture(e.pointerId);pi=psel?0:i;const b=cp(psel?[pc(psel)]:cur(sel).p);drag={id:e.pointerId,x:e.clientX,y:e.clientY,b,o:psel&&psel.off.slice(),k:2*scr(b[i])[2]*CAM.t/cv.clientHeight,go:false};dots();ui()}
+function slide(e){if(!drag||e.pointerId!=drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.go){if(Math.hypot(dx,dy)<3)return;drag.go=true;if(psel)undo.push([['P',psel,drag.o.slice()]]);else snap()}
+ const v=[0,1,2].map(j=>(CAM.Rv[j]*dx-CAM.Uv[j]*dy)*drag.k);if(psel){pto(psel,[0,1,2].map(j=>r1(drag.o[j]+v[j])));dots();ui();return}move(drag.b,v);refresh();ui()}
 function drop(e){if(!drag||e.pointerId!=drag.id)return;const g=drag.go;drag=null;if(g)done();seen=null}
-function select(t,x,y){sel=t;pi=0;if(t){let b=1e9;cur(t).p.forEach((p,i)=>{const s=scr(p),d=Math.hypot(s[0]-x,s[1]-y);if(d<b){b=d;pi=i}})}refresh();ui()}
+function select(t,x,y){sel=t;psel=null;pi=0;if(t){let b=1e9;cur(t).p.forEach((p,i)=>{const s=scr(p),d=Math.hypot(s[0]-x,s[1]-y);if(d<b){b=d;pi=i}})}refresh();ui()}
 const bad=()=>document.body.classList.contains('rot')||exT>0||ex>.01;
-function set(v){if(v&&bad()){alert('Per modificare i tubi chiudi prima "Grande" o la vista esplosa.');return}on=v;sel=null;drag=null;if(v&&$('pkb').classList.contains('on'))$('pkb').click();refresh();ui();if(on)requestAnimationFrame(tick)}
+function set(v){if(v&&bad()){alert('Per modificare i tubi chiudi prima "Grande" o la vista esplosa.');return}on=v;sel=null;psel=null;drag=null;if(v&&$('pkb').classList.contains('on'))$('pkb').click();refresh();ui();if(on)requestAnimationFrame(tick)}
 function tick(){if(!on)return;if(bad()){set(false);return}if(CAM!==seen){seen=CAM;dots()}requestAnimationFrame(tick)}
 B.onclick=()=>set(!on);$('pkb').addEventListener('click',()=>{if(on&&$('pkb').classList.contains('on'))set(false)});
 cv.addEventListener('pointerdown',e=>{d0=e.button==0&&pts.size<2?[e.clientX,e.clientY]:null});
-cv.addEventListener('pointerup',e=>{if(!on||!d0||Math.hypot(e.clientX-d0[0],e.clientY-d0[1])>6)return;d0=null;const t=pick(e.clientX,e.clientY);if(!t)msg='Qui non c\'è un tubo modificabile.';select(t,e.clientX,e.clientY)});
+cv.addEventListener('pointerup',e=>{if(!on||!d0||Math.hypot(e.clientX-d0[0],e.clientY-d0[1])>6)return;d0=null;const t=pick(e.clientX,e.clientY);if(!t){const p=ppick(e.clientX,e.clientY);if(p){sel=null;psel=p;pi=0;refresh();ui();dots();return}msg='Qui non c\'è un tubo o un pezzo modificabile.'}select(t,e.clientX,e.clientY)});
 $('ed_n').onclick=()=>P.classList.toggle('min');
 $('ed_a').onclick=()=>{amp=(amp+1)%AMP.length;ui()};
-P.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const[a,g]=b.dataset.m.split(',').map(Number),v=[0,0,0],q=cp(cur(sel).p);v[a]=g*(a==2&&q[pi][2]<0?-1:1);snap();move(q,v);done()});
+P.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const[a,g]=b.dataset.m.split(',').map(Number),v=[0,0,0];if(psel){v[a]=g*(a==2&&pc(psel)[2]<0?-1:1);undo.push([['P',psel,psel.off.slice()]]);pto(psel,psel.off.map((o,j)=>r1(o+v[j])));done();dots();return}const q=cp(cur(sel).p);v[a]=g*(a==2&&q[pi][2]<0?-1:1);snap();move(q,v);done()});
 $('ed_p').onclick=()=>{snap();const e=edit(),q=e.p,i=Math.min(pi,q.length-2),a=e.u[i],b=e.u[i+1],u=(a+b)/2,soft=sel.kind=='c',D=q.map((p,j)=>sub(p,orig(sel,e.u[j])));
  q.splice(i+1,0,e.x.some(x=>x>a&&x<b)?(soft?cr(q,i,.5):mix(q[i],q[i+1],.5)):add(orig(sel,u),soft?cr(D,i,.5):mix(D[i],D[i+1],.5)));e.u.splice(i+1,0,u);e.x=e.x.filter(x=>x!=u);pi=i+1;done()};
 $('ed_d').onclick=()=>{snap();const e=edit(),i=pi,u=e.u[i];if(i>0&&i<e.p.length-1){if(sel.u.includes(u))e.x.push(u);e.p.splice(i,1);e.u.splice(i,1)}pi=Math.min(pi,e.p.length-1);done()};
 const rag=k=>{snap();const e=edit();e.r=Math.max(.8,r1(e.r+k));done()};$('ed_s').onclick=()=>rag(-.2);$('ed_g').onclick=()=>rag(.2);
 $('ed_r').onclick=()=>{snap();sel.e=null;pi=Math.min(pi,sel.o.p.length-1);done()};
-$('ed_u').onclick=()=>{const u=undo.pop();if(!u)return;for(const[t,e]of u)t.e=e;if(sel)pi=Math.min(pi,cur(sel).p.length-1);done()};
-$('ed_z').onclick=()=>{if(!confirm('Tolgo tutte le modifiche ai tubi?'))return;const m=TUBI.filter(t=>t.e);if(m.length)undo.push(m.map(t=>[t,t.e]));m.forEach(t=>t.e=null);old=[];if(sel)pi=Math.min(pi,sel.o.p.length-1);done()};
+$('ed_u').onclick=()=>{const u=undo.pop();if(!u)return;for(const it of u){if(it[0]==='P')pto(it[1],it[2]);else it[0].e=it[1]}if(psel)dots();if(sel)pi=Math.min(pi,cur(sel).p.length-1);done()};
+$('ed_z').onclick=()=>{if(!confirm('Tolgo tutte le modifiche ai tubi e ai pezzi?'))return;PEZZI.forEach(p=>pto(p,[0,0,0]));const m=TUBI.filter(t=>t.e);if(m.length)undo.push(m.map(t=>[t,t.e]));m.forEach(t=>t.e=null);old=[];if(sel)pi=Math.min(pi,sel.o.p.length-1);done()};
 // asse finale con i soli punti necessari (scarto massimo 0,3 mm)
 const rdp=q=>{if(q.length<3)return q;const a=q[0],b=q[q.length-1],d=sub(b,a),L=dot(d,d)||1;let m=0,w=0;q.forEach((p,i)=>{const f=Math.max(0,Math.min(1,dot(sub(p,a),d)/L)),e=dist(p,mix(a,b,f));if(e>m){m=e;w=i}});return m<.3?[a,b]:rdp(q.slice(0,w+1)).slice(0,-1).concat(rdp(q.slice(w)))};
-const testo=()=>'MODIFICHE TUBI FS 875.110 (coordinate MONDO in mm; x negativo = davanti, z positivo = sinistra)\n'+TUBI.filter(t=>t.e).map(t=>{const l=q=>q.map(p=>'('+p.map(r1).join(', ')+')').join(' ');return'\n'+nome(t)+'\n'+lato(t)+' · '+(t.kind=='c'?'curva morbida':'spezzata')+' · id '+t.id+' · raggio '+r1(t.o.r)+(t.e.r!=t.o.r?' -> '+r1(t.e.r):'')+(t.e.x.length?' · tolti '+t.e.x.length+' punti':'')+'\npunti spostati:\n'+(t.e.p.map((p,i)=>{const o=t.o.u.indexOf(t.e.u[i]),a=o<0?null:t.o.p[o];return a&&dist(a,p)<.05?'':' '+(a?l([a]):'nuovo')+' -> '+l([p])+'\n'}).join('')||' nessuno\n')+'asse finale: '+l(rdp(axis(t,t.e)))}).join('\n');
+const testo=()=>'MODIFICHE TUBI FS 875.110 (coordinate MONDO in mm; x negativo = davanti, z positivo = sinistra)\n'+TUBI.filter(t=>t.e).map(t=>{const l=q=>q.map(p=>'('+p.map(r1).join(', ')+')').join(' ');return'\n'+nome(t)+'\n'+lato(t)+' · '+(t.kind=='c'?'curva morbida':'spezzata')+' · id '+t.id+' · raggio '+r1(t.o.r)+(t.e.r!=t.o.r?' -> '+r1(t.e.r):'')+(t.e.x.length?' · tolti '+t.e.x.length+' punti':'')+'\npunti spostati:\n'+(t.e.p.map((p,i)=>{const o=t.o.u.indexOf(t.e.u[i]),a=o<0?null:t.o.p[o];return a&&dist(a,p)<.05?'':' '+(a?l([a]):'nuovo')+' -> '+l([p])+'\n'}).join('')||' nessuno\n')+'asse finale: '+l(rdp(axis(t,t.e)))}).join('\n')+(PEZZI.some(pmov)?'\n\nPEZZI SPOSTATI (mm del modello)\n'+PEZZI.filter(pmov).map(p=>p.name+': spostato di ('+p.off.map(r1).join(', ')+'), centro ora ('+pc(p).map(r1).join(', ')+')').join('\n'):'');
 $('ed_c').onclick=async()=>{const s=testo(),x=$('ed_x');x.value=s;try{await navigator.clipboard.writeText(s);msg='Copiato: incolla in chat.'}catch(e){x.style.display='block';x.select();msg='Copia il testo qui sotto e incollalo in chat.'}ui()};
 try{for(const a of JSON.parse(localStorage.getItem(KEY)||'[]')){const t=TUBI.find(t=>t.id==a.id);if(t&&a.u&&a.x)t.e={p:a.p,u:a.u,x:a.x,r:a.r};else old.push(a)}}catch(e){}
-if(TUBI.some(t=>t.e))refresh();ui();
+try{const pz=JSON.parse(localStorage.getItem(PKEY)||'{}');for(const p of PEZZI)if(pz[p.name])pto(p,pz[p.name])}catch(e){}if(TUBI.some(t=>t.e))refresh();ui();
 })();
 </script>
 </body>
