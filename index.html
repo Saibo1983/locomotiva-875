@@ -830,8 +830,8 @@ TAGI=TGN("sportelli a capsula in due metà, con giro di chiodi e quattro cernier
 TAGI=TGN("sportello a due ante sulla cassa destra (foto 880.051, lato destro): cornice in rilievo, due ante con giunto centrale,");
 // quattro cerniere a bandella con perno, saliscendi in alto al centro e maniglia ad U in basso. Quote date a deformazione gia' applicata (uw le riporta indietro)
 TAGI=TGN("quattro cerniere a bandella con perno, saliscendi in alto al centro e maniglia ad U in basso. Quote date a deformazione gia' appli");
-{const uw0=(xf,y)=>{let x=xf;for(let i=0;i<40;i++){x+=xf-warp([x,y,0])[0]}return x},uw=(x,y)=>uw0(warp([x,392,0])[0],y),
- zS=-229,X0=250,X1=433,XM=341,Y0=299,Y1=392,bk=[.045,.045,.05],
+{const uw0=(xf,y)=>{let x=xf;for(let i=0;i<40;i++){x+=xf-warp([x,y,0])[0]}return x},W0=warp([250,392,0])[0],W1=warp([433,392,0])[0],uw=(x,y)=>uw0(W0+(x-250)*(W1-W0)/183,y), /* x lineare fra i due bordi: ante uguali e cerniere simmetriche */
+ zS=-229,X0=250,X1=433,XM=341.5,Y0=299,Y1=392,bk=[.045,.045,.05],
  R=(xa,xb,ya,yb,z0,z1,c)=>M.prism([[uw(xa,ya),ya],[uw(xb,ya),ya],[uw(xb,yb),yb],[uw(xa,yb),yb]],Math.min(z0,z1),Math.max(z0,z1),c,.5),
  Pt=(x,y,z)=>[uw(x,y),y,z];
  // cornice in rilievo e due ante leggermente rientrate
