@@ -29,6 +29,7 @@ label input{width:110px}
 #leg h2{cursor:pointer}#leg h2:after{content:' ▾';opacity:.5}#leg.min h2:after{content:' ▸'}#leg p.note{display:block}#leg.min p{display:none}#leg.min{padding:7px 12px}
 @media (max-width:600px){#leg{max-width:200px;font-size:11px;top:54px}}
 button.on{background:#1d1e20;color:#fff}
+.chx,#edp .chx{float:right;width:28px;height:28px;padding:0;margin:0 0 4px 8px;border:0;border-radius:50%;background:#e4e4e2;color:#1d1e20;font:600 13px/28px system-ui,sans-serif;text-align:center;cursor:pointer}.chx:hover,#edp .chx:hover{background:#b3271e;color:#fff}#annw>.chx{position:absolute;right:12px;top:12px;float:none;width:36px;height:36px;line-height:36px;font-size:16px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .rot canvas{position:fixed;top:0;left:100vw;width:calc(100vh - 150px);height:100vw;transform-origin:0 0;transform:rotate(90deg)}
 .rot header{display:none}
@@ -1498,21 +1499,28 @@ TAGI=TGN("premistoppa e leva del regolatore (Dis. 528491)");
  M.cyl([546,664,0],[551,664,0],20,20,ir,.55,32);M.cyl([551,664,0],[558,664,0],10.5,9.5,ir,.6,24);M.cyl([558,664,0],[569,664,0],5,5,C.steel,.8,16);M.cyl([569,664,0],[573,664,0],4,4,C.steel,.85,6);
  for(let i=0;i<6;i++){const a=i*Math.PI/3;M.cyl([551,664+15.5*Math.sin(a),15.5*Math.cos(a)],[554,664+15.5*Math.sin(a),15.5*Math.cos(a)],2.3,2.3,C.steel,.7,6)}
  M.tube([[564,664,0],[567,661,-6],[573,647,-30],[579,633,-56],[583,624,-80],[584,621.5,-98],[584,621,-124]],3.6,st,.75);M.ball([584,621,-124],3.6,st,.75);M.cyl([561,664,0],[567,664,0],7.5,7.5,st,.7,18);
-TAGI=TGN("indicatore di livello dell'acqua: due rubinetti flangiati, tubo di vetro e protezione a tre vetri (Dis. 568863)");
- /* sagoma della protezione (vetro davanti e due vetri obliqui), flangia tonda, dadi e asta che unisce i due rubinetti: Dis. FS 568863. Corpi dei rubinetti e fondo a strisce come sui livelli di altre
-    locomotive (foto in rete); profondita', quota dell'acqua e rubinetto alto (coperto da un tubo nel disegno) STIMATI */
+TAGI=TGN("indicatore di livello dell'acqua a vetro piatto rigato, cornice di bronzo e tre morsetti per lato (video della 880.001)");
+  /* copiato dal video dello smontaggio della 880.001 (circa 4:20): cornice di bronzo ad asola, vetro piatto con righe verticali, tre morsetti d'acciaio a C per lato stretti da un bullone da dietro,
+     dadi esagonali di bronzo sopra e sotto con corto gambo d'acciaio, flange con prigionieri e dadi. Posizione dei rubinetti e asta: Dis. 568863. Sostituisce la gabbia a tre vetri di quel disegno.
+     STIMATI: misure (proporzioni prese dal fotogramma, che e' di scorcio), profondita', quota dell'acqua */
  const piatto=(x0,x1,P,c,s)=>{let A=0;P.forEach((p,i)=>{const q=P[(i+1)%P.length];A+=p[0]*q[1]-q[0]*p[1]});if(A<0)P=[...P].reverse();const v=(x,p)=>[x,p[0],p[1]];
   for(let i=1;i<P.length-1;i++){M.tri(v(x1,P[0]),v(x1,P[i]),v(x1,P[i+1]),c,s);M.tri(v(x0,P[0]),v(x0,P[i+1]),v(x0,P[i]),c,s)}P.forEach((p,i)=>{const q=P[(i+1)%P.length];M.quad(v(x0,p),v(x0,q),v(x1,q),v(x1,p),c,s)})};
- for(const [y,d] of[[690,-1],[612,1]]){M.cyl([547,y,52],[550,y,52],13,13,BR,.85,28);for(let i=0;i<4;i++){const a=i*Math.PI/2+.785,Y=y+9.6*Math.sin(a),Z=52+9.6*Math.cos(a);M.cyl([550,Y,Z],[552.4,Y,Z],2,2,C.steel,.75,6)}
-  M.cyl([550,y,52],[570,y,52],5,4.6,BR,.88,20);M.ball([562,y,52],6.4,BR,.88);M.cyl([569,y,52],[572.5,y,52],4.6,4.6,BR,.9,6);M.cyl([572.5,y,52],[574,y,52],2.4,2,BR,.9,12);
-  M.cyl([562,y+d*4,52],[562,y+d*8,52],4,4,BR,.88,16);M.cyl([562,y+d*8,52],[562,y+d*13,52],5.4,5.4,BR,.92,6);M.cyl([562,y-d*13,52],[562,y-d*5,52],3.2,3.2,BR,.88,14);M.cyl([562,y-d*12,52],[562,y-d*8,52],4.6,4.6,BR,.92,6);
-  M.cyl([562,y,47],[562,y,43],3.4,3.4,BR,.88,14);M.cyl([562,y,43],[562,y,39.6],4.7,4.7,BR,.92,6)}
- M.cyl([562,624,52],[562,652,52],2.7,2.7,[.16,.36,.52],1,18);M.cyl([562,652,52],[562,679,52],2.7,2.7,[.80,.86,.88],1,18);
- {const K=[[551.5,69.9],[572,63.6],[572,41.3],[551.5,33.5]],giu=[[621.5,624.5],[678.5,682]];
-  for(const [a,b] of giu){const v=(k,y)=>[K[k][0],y,K[k][1]];M.quad(v(0,b),v(1,b),v(2,b),v(3,b),BR,.85);M.quad(v(3,a),v(2,a),v(1,a),v(0,a),BR,.85);for(let i=0;i<4;i++){const j=(i+1)%4;M.quad(v(i,a),v(j,a),v(j,b),v(i,b),BR,.85)}}
-  for(const [x,z] of K)M.cyl([x,624,z],[x,679,z],1.1,1.1,BR,.88,8);
-  NUOVO(GL,()=>{for(let i=0;i<3;i++){const [xa,za]=K[i],[xb,zb]=K[i+1];GL.quad([xb,624.5,zb],[xa,624.5,za],[xa,678.5,za],[xb,678.5,zb],C.glass,-2)}});
-  piatto(550,551.2,[[624.5,35.5],[678.5,35.5],[678.5,68],[624.5,68]],[.05,.05,.055],.3);for(let y=626;y<666;y+=8.4)piatto(551.2,551.6,[[y,37.5],[y+10,66],[y+14,66],[y+4,37.5]],[.86,.86,.83],.35)}
+  {const bz=[.62,.40,.20],ac=[.20,.19,.18],ZC=52,YC=651,N=14,
+   aso=(w,h)=>{const P=[];for(let q=0;q<=N;q++){const u=-Math.PI/2+q*Math.PI/N;P.push([YC+h+w*Math.cos(u),ZC+w*Math.sin(u)])}for(let q=0;q<=N;q++){const u=Math.PI/2+q*Math.PI/N;P.push([YC-h+w*Math.cos(u),ZC+w*Math.sin(u)])}return P},
+   fascia=(xa,A,xb,B,c,s)=>{for(let q=0;q<A.length;q++){const r=(q+1)%A.length;M.quad([xa,...A[q]],[xa,...A[r]],[xb,...B[r]],[xb,...B[q]],c,s)}};
+   for(const [y,d] of[[690,-1],[612,1]]){M.cyl([547,y,ZC],[550.4,y,ZC],13,13,bz,.85,32);for(let q=0;q<4;q++){const u=q*Math.PI/2+.785,Y=y+9.4*Math.sin(u),Z=ZC+9.4*Math.cos(u);M.cyl([550.4,Y,Z],[550.9,Y,Z],2.9,2.9,C.steel,.6,16);M.cyl([550.9,Y,Z],[553,Y,Z],2.5,2.5,C.steel,.7,6);M.cyl([553,Y,Z],[554.4,Y,Z],1.3,1.3,C.steel,.7,10)}
+    M.cyl([550,y,ZC],[570,y,ZC],5,4.6,bz,.88,20);M.ball([562,y,ZC],6.4,bz,.88);M.cyl([569,y,ZC],[572.5,y,ZC],4.6,4.6,bz,.9,6);M.cyl([572.5,y,ZC],[574,y,ZC],2.4,2,bz,.9,12);
+    M.cyl([562,y+d*4,ZC],[562,y+d*8,ZC],4.2,4.2,bz,.88,18);M.cyl([562,y+d*8,ZC],[562,y+d*13,ZC],6,6,bz,.92,6);M.cyl([562,y+d*13,ZC],[562,y+d*13.6,ZC],4.9,4.9,bz,.9,20);M.cyl([562,y+d*13.6,ZC],[562,y+d*17,ZC],2,2,ac,.6,14);
+    M.cyl([562,y-d*13,ZC],[562,y-d*5,ZC],3.2,3.2,bz,.88,14);M.cyl([562,y-d*12,ZC],[562,y-d*8,ZC],4.6,4.6,bz,.92,6);M.cyl([562,y,47],[562,y,43],3.4,3.4,bz,.88,14);M.cyl([562,y,43],[562,y,39.6],4.7,4.7,bz,.92,6)}
+   // corpo, giunto e cornice con bordo smussato attorno all'asola
+   piatto(557,562.4,aso(5.6,17.6),bz,.85);piatto(562.4,563,aso(5.1,17.6),ac,.4);const E=aso(5.6,17.6),S1=aso(5.1,17.6),S2=aso(3.5,17.6),S3=aso(2.7,17.6);
+   fascia(563,E,567.6,E,bz,.88);fascia(567.6,E,568.1,S1,bz,.95);fascia(568.1,S1,568.1,S2,bz,.92);fascia(568.1,S2,565.2,S3,bz,.8);
+   // vetro rigato: chiaro dove c'e' vapore, scuro dove c'e' acqua
+   piatto(564.6,565.3,S3,[.09,.12,.12],.9);M.box(565.3,565.5,652,668.6,ZC-2.55,ZC+2.55,[.50,.54,.54],.95);
+   for(const z of[-1.8,-.6,.6,1.8]){M.box(565.3,565.9,633.4,652,ZC+z-.28,ZC+z+.28,[.02,.03,.03],.95);M.box(565.5,565.9,652,668.6,ZC+z-.28,ZC+z+.28,[.17,.19,.19],.95)}
+   // morsetti
+   for(const y of[637.5,651,664.5])for(const s of[-1,1]){const Z=q=>ZC+s*q;M.tube([[568.7,y,Z(4.4)],[569.2,y,Z(5.4)],[568.4,y,Z(7.2)],[565.5,y,Z(8.7)],[561,y,Z(9.2)],[556.4,y,Z(9)]],1.45,ac,.6);
+    M.cyl([555.2,y,Z(9.2)],[555.2,y,Z(4.6)],1.7,1.7,ac,.6,12);M.cyl([551.6,y,Z(7)],[553.6,y,Z(7)],1.9,1.9,C.steel,.7,6);M.cyl([553.6,y,Z(7)],[557,y,Z(5)],1.2,1.2,C.steel,.7,10)}}
 TAGI=TGN("asta che unisce i due rubinetti del livello, con impugnatura anche a destra (Dis. 528491 e 568863): serve a chiuderli insieme se si rompe il vetro (funzione dedotta)");
  M.tube([[562,612,41],[562,614,34],[562,614,-111]],2,st,.7);for(const z of[26,-72])M.box(547,565,611,617,z-2,z+2,ir,.5);
  M.cyl([562,690,40],[562,690,28],2,2,st,.7,10);for(const y of[690,614]){M.cyl([562,y,28],[562,y,32],3.4,3.4,st,.7,14);M.cyl([562,y,30],[571,y-3,30],1.7,1.5,st,.7,8);M.cyl([571,y-3,28],[571,y-3,32],2.6,2.6,st,.7,12)}
@@ -2585,18 +2593,20 @@ function impFrame(tt,Rv,Uv,F){if(!impS)return;const nF=mul(F,-1);
 const EXS=[['Focolaio (forno in rame)',[373,520,0],'forno'],['Graticola inclinata',[370,360,0],'forno'],['Piastra tubiera',[222,480,0],'forno'],['Piastra posteriore inclinata',[540,470,0],'forno'],["Camicia d'acqua",[380,640,140],'forno'],["Passo d'uomo",[405,645,148],'forno'],['Tiranti del focolaio',[300,450,144],'forno'],
  ['Cenerario',[380,260,96],'cenerario'],['Sportelli del cenerario',[390,235,60],'cenerario'],['Longherone',[60,190,112],'telaio'],['Boccola sala motrice',[195,168,126],'telaio'],['Balestra',[195,125,109],'telaio'],['Boccola sala portante',[-697,107,134],'telaio'],
  ['Ruota motrice',[195,168,150],'ruote'],['Ruota portante',[-697,107,150],'ruote'],['Cilindro',[-483,163,185],'corpo'],['Cassa di distribuzione',[-504,259,185],'corpo'],['Caldaia',[-250,705,0],'corpo']];
-let exLn=0;
+let exLn=0,exX=false; // exX: elenco dei pezzi chiuso con la X; si riapre premendo di nuovo Esploso
 function exList(all){let el=document.getElementById('exl');if(!el){el=document.createElement('div');el.id='exl';el.style.cssText='position:fixed;left:6px;top:44px;max-height:calc(100vh - 130px);width:'+(innerWidth<600?'138px':'176px')+';font-size:'+(innerWidth<600?'9.5px':'11px')+';overflow:auto;background:rgba(255,255,255,.93);border-radius:10px;padding:6px 8px;font-family:system-ui;line-height:1.4;z-index:6;box-shadow:0 2px 8px rgba(0,0,0,.2)';document.body.appendChild(el)}
- el.style.display=ex>.5?'block':'none';if(exLn===all.length)return;exLn=all.length;const gr={forno:'Forno',cenerario:'Cenerario',telaio:'Telaio',ruote:'Ruote',corpo:'Corpo',biellismi:'Biellismi e distribuzione'};let h='',last='';
+ el.style.display=ex>.5&&exT>0&&!exX?'block':'none';if(exLn===all.length)return;exLn=all.length;const gr={forno:'Forno',cenerario:'Cenerario',telaio:'Telaio',ruote:'Ruote',corpo:'Corpo',biellismi:'Biellismi e distribuzione'};let h='',last='';
  all.forEach((q,i)=>{if(q[2]!==last){last=q[2];h+=`<div style="margin-top:5px;font-weight:600;color:#555">${gr[last]}</div>`}h+=`<div><b style="display:inline-block;min-width:20px;color:#b36b00">${i+1}</b>${q[0]}</div>`});if(innerWidth<600){el.dataset.c=el.dataset.c||'1';if(!el.onclick)el.onclick=()=>{el.dataset.c=el.dataset.c==='1'?'0':'1';exLn=0;exList(all)}}
- const col=el.dataset.c==='1'&&innerWidth<600;el.innerHTML=col?'<b>Elenco pezzi ▸</b>':(innerWidth<600?'<b>Elenco pezzi ▾</b>':'')+h;el.style.overflow='auto'}
+ const col=el.dataset.c==='1'&&innerWidth<600;el.innerHTML=col?'<b>Elenco pezzi ▸</b>':(innerWidth<600?'<b>Elenco pezzi ▾</b>':'')+h;el.style.overflow='auto';el.prepend(chiudiX(()=>{exX=true;el.style.display='none'}))}
+// X rotonda per chiudere una finestra
+function chiudiX(f){const b=document.createElement('button');b.className='chx';b.textContent='✕';b.title='Chiudi';b.setAttribute('aria-label','Chiudi');b.onclick=e=>{e.stopPropagation();f()};return b}
 function exLabels(VP){const el=document.getElementById('lbls');if(ex<.5){el.innerHTML='';return}
  const r=cv.getBoundingClientRect();let h='',i=0;const all=EXS.map(q=>[q[0],q[1],q[2]]).concat(Object.entries(PT).map(([n,p])=>[n,p,'biellismi']));
  for(const [n,p1,g] of all){const o=exOff(g,1),p0=RAUTO(p1),p=[p0[0]+o[0],p0[1]+o[1],p0[2]+o[2]];i++;
   const x=VP[0]*p[0]+VP[4]*p[1]+VP[8]*p[2]+VP[12],y=VP[1]*p[0]+VP[5]*p[1]+VP[9]*p[2]+VP[13],w=VP[3]*p[0]+VP[7]*p[1]+VP[11]*p[2]+VP[15];
   if(w<=0)continue;const sx=r.left+(x/w+1)/2*r.width,sy=r.top+(1-y/w)/2*r.height;if(sx<0||sy<0||sx>innerWidth||sy>innerHeight)continue;
   h+=`<div class="lb" style="left:${sx.toFixed(0)}px;top:${sy.toFixed(0)}px;opacity:${Math.min(1,(ex-.5)*3)};padding:1px 6px"><b style="margin:0">${i}</b></div>`}el.innerHTML=h;exList(all)}
-function impLabels(VP){if(ex>.01||exT>0){exLabels(VP);return}const el=document.getElementById('lbls');if(!imp||!impS||document.body.classList.contains('rot')){el.innerHTML='';return}
+function impLabels(VP){if(exT===0){const l=document.getElementById('exl');if(l)l.style.display='none'}if(ex>.01||exT>0){exLabels(VP);return}const el=document.getElementById('lbls');if(!imp||!impS||document.body.classList.contains('rot')){el.innerHTML='';return}
  const r=cv.getBoundingClientRect();let h='';impS.P.forEach(([n,p1,dn],i)=>{const p=p1.q?p1:RAUTO(p1),x=VP[0]*p[0]+VP[4]*p[1]+VP[8]*p[2]+VP[12],y=VP[1]*p[0]+VP[5]*p[1]+VP[9]*p[2]+VP[13],w=VP[3]*p[0]+VP[7]*p[1]+VP[11]*p[2]+VP[15];
   if(w<=0)return;const sx=r.left+(x/w+1)/2*r.width,sy=r.top+(1-y/w)/2*r.height;if(sx<0||sy<0||sx>innerWidth||sy>innerHeight)return;
   h+=`<div class="lb${dn?' dn':''}" style="left:${sx.toFixed(0)}px;top:${sy.toFixed(0)}px"><b>${i+1}</b>${n}</div>`});el.innerHTML=h}
@@ -3192,7 +3202,7 @@ window.ghost=(n,a)=>{if(n===undefined)return Object.assign({},GHOST);if(n==='tut
   b.onclick=()=>{const a=GHOST[k]===undefined?1:GHOST[k];window.ghost(k,a>=1?.25:a>0.2&&a<1?0:1);sync()};b.sync=sync;sync();pn.appendChild(b)}
  document.body.appendChild(pn);const tbtn=document.createElement('button');tbtn.id='trb';tbtn.textContent='Trasparenze';tbtn.onclick=()=>{pn.querySelectorAll('button').forEach(b=>b.sync&&b.sync());pn.style.display=pn.style.display==='flex'?'none':'flex';tbtn.classList.toggle('on',pn.style.display==='flex')};
  document.getElementById('trk').after(tbtn);
- const xb=document.createElement('button');xb.id='exb';xb.textContent='Esploso';xb.onclick=()=>{exT=exT>0?0:1;xb.classList.toggle('on',exT>0);
+ const xb=document.createElement('button');xb.id='exb';xb.textContent='Esploso';xb.onclick=()=>{exT=exT>0?0:1;exX=false;if(!exT){const l=document.getElementById('exl');if(l)l.style.display='none'}xb.classList.toggle('on',exT>0);
   if(exT>0){if(sec)document.getElementById('sec').onclick();if(imp)document.getElementById('impb').onclick();setCab(false);yaw=.75;pit=.22;zoom=2.5;pan=[0,-180]}else document.getElementById('lbls').innerHTML='';dirty=true};
  tbtn.after(xb)}
 const rb=document.getElementById('run'),tb=document.getElementById('trk'),scb=document.getElementById('sec');
@@ -3233,7 +3243,7 @@ TAGI=TGN("MENU A TENDINA: i comandi stanno in un pannello che si apre dalla mani
 })();
 </script>
 <style>
-#pkb{position:fixed;left:92px;bottom:10px;z-index:30;border:0;border-radius:18px;padding:8px 13px;font:600 13px system-ui,sans-serif;background:#fff;color:#222;box-shadow:0 1px 6px #0004;cursor:pointer}#pkb.on{background:#1f7ae0;color:#fff}#pkl{position:fixed;left:10px;right:10px;bottom:54px;z-index:31;display:none;background:#fffffff2;color:#111;border-radius:12px;padding:9px 12px;font:13px/1.35 system-ui,sans-serif;box-shadow:0 2px 10px #0005;max-width:560px}#pkl b{font-size:14px}#pkl small{color:#555}#pkd{position:fixed;z-index:31;width:14px;height:14px;margin:-7px 0 0 -7px;border:3px solid #e5231b;border-radius:50%;pointer-events:none;display:none}#annb{position:fixed;left:10px;bottom:10px;z-index:30;border:0;border-radius:18px;padding:8px 13px;font:600 13px system-ui,sans-serif;background:#fff;color:#222;box-shadow:0 1px 6px #0004;cursor:pointer}
+#pkb{position:fixed;left:92px;bottom:10px;z-index:30;border:0;border-radius:18px;padding:8px 13px;font:600 13px system-ui,sans-serif;background:#fff;color:#222;box-shadow:0 1px 6px #0004;cursor:pointer}#pkb.on{background:#1f7ae0;color:#fff}#pkl{position:fixed;left:10px;right:10px;bottom:54px;z-index:31;display:none;background:#fffffff2;color:#111;border-radius:12px;padding:9px 12px;font:13px/1.35 system-ui,sans-serif;box-shadow:0 2px 10px #0005;max-width:560px}#pkl b{font-size:14px}#pkl{user-select:text;-webkit-user-select:text}#pkc{display:block;margin-top:8px;border:0;border-radius:14px;padding:8px 14px;font:600 13px system-ui,sans-serif;background:#1f7ae0;color:#fff;cursor:pointer}#pkc.ok{background:#1e7d3c}#pkl small{color:#555}#pkd{position:fixed;z-index:31;width:14px;height:14px;margin:-7px 0 0 -7px;border:3px solid #e5231b;border-radius:50%;pointer-events:none;display:none}#annb{position:fixed;left:10px;bottom:10px;z-index:30;border:0;border-radius:18px;padding:8px 13px;font:600 13px system-ui,sans-serif;background:#fff;color:#222;box-shadow:0 1px 6px #0004;cursor:pointer}
 #annw{position:fixed;inset:0;z-index:60;background:#111d;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px}
 #annw.on{display:flex}
 #annc{max-width:100%;max-height:calc(100% - 56px);background:#fff;touch-action:none;cursor:crosshair;box-shadow:0 2px 18px #000a}
@@ -3257,7 +3267,7 @@ C.onpointerup=C.onpointercancel=()=>{cur=null};
 $('an_u').onclick=()=>{strokes.pop();redraw()};$('an_x').onclick=()=>{strokes=[];redraw()};
 $('an_w').onclick=()=>{wd=wd>=3?1:wd+1;M.textContent='spessore '+wd};
 $('an_l').onclick=()=>{ln=!ln;$('an_l').textContent='Retta: '+(ln?'sì':'no');$('an_l').className=ln?'r':'';M.textContent=ln?'trascina: linea dritta dal punto di inizio a quello di fine':'a mano libera'};
-$('an_q').onclick=()=>W.classList.remove('on');
+$('an_q').onclick=()=>W.classList.remove('on');W.prepend(chiudiX(()=>W.classList.remove('on')));
 $('an_d').onclick=()=>C.toBlob(async b=>{try{const d=window.claude&&await window.claude.use('downloads');if(!d){M.textContent='download non disponibile: usa Copia';return}await d.save({filename:'nota-875-'+Date.now()+'.png',data:b});M.textContent='salvato'}catch(e){M.textContent='salvataggio annullato'}},'image/png');
 $('an_c').onclick=()=>C.toBlob(async b=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);M.textContent='copiata: incolla nella chat (Ctrl/Cmd+V)'}catch(e){M.textContent='copia non permessa qui: usa Scarica PNG'}},'image/png');
 })();
@@ -3286,20 +3296,24 @@ function hit(cx,cy){const r=cv.getBoundingClientRect(),nx=(cx-r.left)/r.width*2-
    const t=(e2x*qx+e2y*qy+e2z*qz)*iv;if(t>1e-3&&t<best){best=t;bn=sync?TN[tg[k/12]]:'parte in movimento (biellismo, ruote, bielle o coperchi)';bm=m}}}
  if(bn===null)return null;return{name:bn,p:[0,1,2].map(i=>c.eye[i]+D[i]*best)}}
 window.HIT875=hit;
+// copia del testo del pezzo: appunti del browser e, se non sono permessi, copia da un campo nascosto; se non va nessuna delle due lascia il testo selezionato
+async function copia(T,K){let ok=false;try{await navigator.clipboard.writeText(T);ok=true}catch(e){const a=document.createElement('textarea');a.value=T;a.readOnly=true;a.style.cssText='position:fixed;left:0;top:0;opacity:0';document.body.appendChild(a);a.select();try{ok=document.execCommand('copy')}catch(e){}a.remove()}
+ if(ok)K.textContent='✓ Copiato: incolla in chat';else{const r=document.createRange(),s=getSelection();r.setStart(Lb,0);r.setEndBefore(K);s.removeAllRanges();s.addRange(r);K.textContent='Testo selezionato: premi Ctrl+C'}K.classList.toggle('ok',ok)}
 B.onclick=()=>{on=!on;B.classList.toggle('on',on);Lb.style.display='none';Dt.style.display='none'};
 cv.addEventListener('pointerdown',e=>{d0=[e.clientX,e.clientY]});
 cv.addEventListener('pointerup',e=>{if(!on||!d0||Math.hypot(e.clientX-d0[0],e.clientY-d0[1])>6)return;
  const h=hit(e.clientX,e.clientY);Dt.style.left=e.clientX+'px';Dt.style.top=e.clientY+'px';Dt.style.display='block';
  if(!h){Lb.innerHTML='<b>Nessun pezzo qui</b> (sfondo)';}
- else{const[x,y,z]=h.p.map(v=>Math.round(v));Lb.innerHTML='<b>'+h.name.split(': ')[0].replace(/</g,'&lt;')+'</b><br><small>punto: x '+x+' · y '+y+' · z '+z+' (mm del modello; x negativo = davanti, z positivo = lato sinistro)</small>'}
- Lb.style.display='block'});
+ else{const[x,y,z]=h.p.map(v=>Math.round(v));Lb.innerHTML='<b>'+h.name.split(': ')[0].replace(/</g,'&lt;')+'</b><br><small>punto: x '+x+' · y '+y+' · z '+z+' (mm del modello; x negativo = davanti, z positivo = lato sinistro)</small>';
+  const T=h.name.split(': ')[0]+'\npunto: x '+x+' · y '+y+' · z '+z+' (mm del modello; x negativo = davanti, z positivo = lato sinistro)',K=document.createElement('button');K.id='pkc';K.textContent='📋 Copia testo';K.onclick=()=>copia(T,K);Lb.appendChild(K)}
+ Lb.prepend(chiudiX(()=>{Lb.style.display=Dt.style.display='none'}));Lb.style.display='block'});
 })();
 </script>
 
 <style>
 #edb{position:fixed;left:182px;bottom:10px;z-index:30;border:0;border-radius:18px;padding:8px 13px;font:600 13px system-ui,sans-serif;background:#fff;color:#222;box-shadow:0 1px 6px #0004;cursor:pointer}#edb.on{background:#1f7ae0;color:#fff}
 #edp{position:fixed;left:10px;bottom:54px;z-index:31;display:none;width:330px;max-width:calc(100% - 20px);box-sizing:border-box;background:#fffffff2;color:#111;border-radius:12px;padding:9px 12px;font:13px/1.35 system-ui,sans-serif;box-shadow:0 2px 10px #0005}
-#edp b{font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}#edp b:after{content:' ▾';opacity:.5}#edp.min b:after{content:' ▸'}#edp.min>:not(b){display:none!important}#edp small{color:#555;display:block}#edp .r{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}#edp button{border:1px solid #0002;border-radius:14px;padding:6px 10px;font:600 12px system-ui,sans-serif;background:#fff;color:#222;cursor:pointer}#edp button.k{background:#1f7ae0;color:#fff}#edp button:disabled{opacity:.4}
+#edp b{font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}#edp b:after{content:' ▾';opacity:.5}#edp.min b:after{content:' ▸'}#edp.min>:not(b):not(.chx){display:none!important}#edp b{padding-right:30px}#edp small{color:#555;display:block}#edp .r{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}#edp button{border:1px solid #0002;border-radius:14px;padding:6px 10px;font:600 12px system-ui,sans-serif;background:#fff;color:#222;cursor:pointer}#edp button.k{background:#1f7ae0;color:#fff}#edp button:disabled{opacity:.4}
 #edp textarea{width:100%;height:90px;box-sizing:border-box;margin-top:7px;font:11px monospace;display:none}
 #eds{position:fixed;inset:0;width:100%;height:100%;z-index:18;pointer-events:none;touch-action:none;display:none}#eds circle{pointer-events:all;touch-action:none;cursor:move;fill:#fff;stroke:#1f7ae0;stroke-width:3}#eds circle.s{fill:#e5231b;stroke:#fff}
 @media (max-width:760px){#edb{left:10px;bottom:52px}#edp{bottom:94px}body.mo #edb,body.mo #edp{display:none!important}#edp{width:auto;right:10px;max-width:420px;padding:7px 9px}#edp .r{gap:4px;margin-top:5px}#edp button{padding:6px 7px;font-size:11px}}
@@ -3368,7 +3382,7 @@ function select(t,x,y){sel=t;psel=null;pi=0;if(t){let b=1e9;cur(t).p.forEach((p,
 const bad=()=>document.body.classList.contains('rot')||exT>0||ex>.01;
 function set(v){if(v&&bad()){alert('Per modificare i tubi chiudi prima "Grande" o la vista esplosa.');return}on=v;sel=null;psel=null;drag=null;if(v&&$('pkb').classList.contains('on'))$('pkb').click();refresh();ui();if(on)requestAnimationFrame(tick)}
 function tick(){if(!on)return;if(bad()){set(false);return}if(CAM!==seen){seen=CAM;dots()}requestAnimationFrame(tick)}
-B.onclick=()=>set(!on);$('pkb').addEventListener('click',()=>{if(on&&$('pkb').classList.contains('on'))set(false)});
+B.onclick=()=>set(!on);P.prepend(chiudiX(()=>set(false)));$('pkb').addEventListener('click',()=>{if(on&&$('pkb').classList.contains('on'))set(false)});
 cv.addEventListener('pointerdown',e=>{d0=e.button==0&&pts.size<2?[e.clientX,e.clientY]:null});
 cv.addEventListener('pointerup',e=>{if(!on||!d0||Math.hypot(e.clientX-d0[0],e.clientY-d0[1])>6)return;d0=null;const t=pick(e.clientX,e.clientY);if(!t){const p=ppick(e.clientX,e.clientY);if(p){sel=null;psel=p;pi=0;refresh();ui();dots();return}msg='Qui non c\'è un tubo o un pezzo modificabile.'}select(t,e.clientX,e.clientY)});
 $('ed_n').onclick=()=>P.classList.toggle('min');
@@ -3388,6 +3402,68 @@ $('ed_c').onclick=async()=>{const s=testo(),x=$('ed_x');x.value=s;try{await navi
 try{for(const a of JSON.parse(localStorage.getItem(KEY)||'[]')){const t=TUBI.find(t=>t.id==a.id);if(t&&a.u&&a.x)t.e={p:a.p,u:a.u,x:a.x,r:a.r};else old.push(a)}}catch(e){}
 try{const pz=JSON.parse(localStorage.getItem(PKEY)||'{}');for(const p of PEZZI)if(pz[p.name])pto(p,pz[p.name])}catch(e){}if(TUBI.some(t=>t.e))refresh();ui();
 })();
+</script>
+
+<!-- INTERFACCIA: pannelli laterali al posto del vecchio menu "Comandi". A sinistra viste, interni, sportelli, allestimento, schermo; a destra animazioni e impianti; su telefono le animazioni sono una fila in basso e il resto un cassetto. I pulsanti sono quelli di <nav>, spostati qui: le loro funzioni non cambiano. -->
+<style>
+:root{--L:216px;--R:236px}body.noL{--L:0px}body.noR{--R:0px}
+#c{position:fixed;left:var(--L);top:0;width:calc(100% - var(--L) - var(--R));height:100%}
+nav,#mnu{display:none!important}header{display:none}body.noL header{display:block}header p{display:none}
+.mr{padding:2px 2px 4px}.mr b{display:block;font-size:17px;font-weight:650}.mr span{font-size:11.5px;opacity:.7}.sb .chx{background:#34363b;color:#ecebe7;border:0;border-radius:50%;width:28px;height:28px;padding:0;margin:0 0 4px 8px}.sb .chx:hover{background:#b3271e}#sR>.chx{margin-top:-4px}#sL>.chx{margin:0}
+.sb{position:fixed;top:0;bottom:0;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;background:#1b1c1f;color:#ecebe7;padding:12px 10px 16px;z-index:25;scrollbar-width:thin;scrollbar-color:#555 transparent}
+#sL{left:0;width:var(--L)}#sR{right:0;width:var(--R)}body.noL #sL,body.noR #sR{display:none}
+.sb h3{font-size:12px;font-weight:600;color:#a9a69d;margin:16px 2px 7px}.sb h3:first-child{margin-top:2px}
+.gr{display:grid;grid-template-columns:1fr 1fr;gap:6px}.gr.t{grid-template-columns:1fr 1fr 1fr}.w{grid-column:1/-1}
+.sb button{border:1px solid #3a3c41;background:#292b2f;color:#ecebe7;border-radius:8px;padding:9px 6px;font-size:12.5px;line-height:1.2;cursor:pointer}
+.sb button:hover{background:#35373c}.sb button:focus-visible{outline:2px solid #e3b04b;outline-offset:1px}.sb button.on{background:#e3b04b;border-color:#e3b04b;color:#1b1c1f}
+.sb label{background:none;padding:6px 2px;color:#ecebe7}.sb label input{flex:1;width:auto;min-width:0;accent-color:#e3b04b}
+.az{display:grid;gap:7px}.sb .az button[data-i]{display:grid;grid-template-columns:38px 1fr;column-gap:10px;align-items:center;text-align:left;padding:8px 10px;font-size:15px;font-weight:650;border-radius:12px;width:100%}
+.az button[data-i]:before{content:attr(data-i);grid-row:1/3;font-size:25px;text-align:center}.az button[data-i]:after{content:attr(data-d);grid-column:2;font-size:11.5px;font-weight:400;opacity:.72;line-height:1.25;margin-top:2px}
+.sb .az #run{background:#b3271e;border-color:#b3271e;color:#fff;padding:15px 10px;font-size:18px}.sb .az #run:hover{background:#c8332a}.sb .az #run.on{background:#e3b04b;border-color:#e3b04b;color:#1b1c1f}
+#sR #imp,#sR #leg{position:static;width:auto;max-width:none;max-height:none;box-shadow:none;background:none;color:#ecebe7;padding:0;font-size:12.5px}#sR #imp{display:block}#sR #imph,#sR #legh{display:none}
+#sR #leg{display:none;margin:8px 2px 0}.sec #sR #leg{display:block!important}#sR #leg.min p{display:flex}.imp.sec #sR #leg{display:none!important}
+#sR #impl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0}#sR #impl button{font-size:12px;border-radius:8px;padding:9px 6px;border-color:#3a3c41;background:#292b2f;color:#ecebe7}#sR #impl button:hover{background:#35373c}body:not(.imp) #impd{display:none}.imp #sR #impl button.on{background:#e3b04b;border-color:#e3b04b;color:#1b1c1f}
+#impd{margin:9px 2px 0}#sR #impx{margin-top:9px}body:not(.imp) #sR #impx{display:none}body.noG.sec #sR #leg{display:none!important}
+#sL #trp{position:static!important;transform:none!important;background:none!important;box-shadow:none!important;padding:6px 0 0!important}#sL #trp button{color:#ecebe7!important;background:#292b2f!important;border-color:#3a3c41!important}
+.tg{position:fixed;top:50%;margin-top:-30px;width:20px;height:60px;z-index:26;border:0;background:#1b1c1f;color:#ecebe7;padding:0;font-size:13px;cursor:pointer}body:not(.noL) #tL,body:not(.noR) #tR{display:none}#tL{left:var(--L);border-radius:0 9px 9px 0}#tR{right:var(--R);border-radius:9px 0 0 9px}
+#annb{left:calc(var(--L) + 14px)}#pkb{left:calc(var(--L) + 96px)}#edb{left:calc(var(--L) + 186px);bottom:10px}#pkl{left:calc(var(--L) + 14px);right:calc(var(--R) + 14px)}#edp{left:calc(var(--L) + 14px);bottom:54px}#exl{left:calc(var(--L) + 26px)!important}
+#escG{display:none}.rot .sb,.rot .tg{display:none}.rot #escG{display:block;position:fixed;right:10px;bottom:10px;z-index:40}
+@media (max-width:899px){:root{--L:0px;--R:0px}#c{height:calc(100% - 92px)}
+ #sR{top:auto;left:0;right:0;width:auto;height:92px;padding:8px;display:flex;gap:8px;overflow-x:auto;overflow-y:hidden}body.noR #sR{display:flex}#sR>h3,#sR #leg{display:none!important}
+ #sR .az{display:flex;gap:8px}#sR .due{display:flex}#sR .due button{width:92px;height:74px;flex:none}.sb .az button[data-i],.sb .az #run{display:flex;flex-direction:column;justify-content:center;gap:3px;width:92px;height:74px;flex:none;padding:6px 4px;font-size:12.5px;text-align:center}.az button[data-i]:after{display:none}.az button[data-i]:before{font-size:23px}
+ #sR #imp{display:flex;align-items:center}#sR #impl{display:flex}#sR #impl button{height:74px;width:92px;flex:none}#sR #impd{position:fixed;left:8px;right:8px;top:44px;max-height:26vh;overflow:auto;background:#1b1c1ff2;padding:10px 12px;border-radius:12px;margin:0;z-index:24}#sR #impx{position:fixed;right:16px;bottom:calc(146px + 22vh - 34px);z-index:27;margin:0}#sR #impd{top:auto;bottom:146px;height:22vh;max-height:none;box-sizing:border-box;padding-right:48px}#sR>.chx{display:none}header,body.noL header{display:block}
+ #sL{width:236px;transform:translateX(-100%);transition:transform .2s;z-index:45}body.dr #sL{transform:none;display:block}body #tR{display:none!important}body #tL{display:block!important;left:0;z-index:44}
+ #annb,#pkb,#edb{bottom:102px}#pkl,#edp{bottom:146px}#edp{right:10px}.lb{font-size:10px}}
+/* Modifica: sul computer sta sopra la colonna di destra, cosi' non copre il tubo scelto */
+@media(min-width:900px){#edp{left:auto!important;background:#fff!important;right:0!important;top:0!important;bottom:auto!important;width:236px!important;max-width:none!important;max-height:100vh;box-sizing:border-box;overflow:auto;border-radius:0 0 0 12px!important;z-index:46!important}}
+</style>
+<script>
+(()=>{const $=i=>document.getElementById(i),E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e},B=document.body,V=[...document.querySelectorAll('[data-v]')];
+const L=E('aside','sb'),R=E('aside','sb');L.id='sL';R.id='sR';L.setAttribute('aria-label','Viste e allestimento');R.setAttribute('aria-label','Animazioni');
+B.append(L,R);
+const G=(P,t,c,L2)=>{P.append(E('h3','',t));const g=E('div',c);L2.forEach(e=>{if(typeof e==='string')e=$(e);if(e)g.append(e)});P.append(g);return g};
+V[1].textContent='Sinistra';V[2].textContent='Destra';G(L,'Punto di vista','gr t',V);
+G(L,'Guarda dentro','gr',['cb','bkb','sec','exb','trb']);$('trb').classList.add('w');L.append($('trp'));
+$('htb').textContent='Tetto';$('sdb').textContent='Camera a fumo';$('lidb').textContent='Carbonaia';$('vnb').textContent='Vano carbone';G(L,'Apri e chiudi','gr',['htb','sdb','lidb','vnb']);
+$('vmb').textContent='Vomere';G(L,'Allestimento','gr',['lmp','elr','cbalt','vmb','trk']);
+const lu=$('lum').parentElement;lu.classList.add('w');G(L,'Schermo','gr',['big','hqb',lu]);
+const D={run:['🚂','Mette in moto ruote e bielle'],whb:['📯','Tieni premuto'],wtb:['💧','Con la colonna idrica'],ncb:['⛏️','Con il nastro trasportatore'],elb:['💡','Fanali e lampada in cabina'],rvb:['↔️','Fa andare la locomotiva all\'indietro'],snb:['🔊','Accende il rumore di macchina']};
+$('whb').textContent='Fischio';$('wtb').textContent='Carico acqua';$('ncb').textContent='Carico carbone';$('elb').textContent='Luci elettriche';
+for(const k in D){$(k).dataset.i=D[k][0];$(k).dataset.d=D[k][1]}G(R,'Falla funzionare','az',['run','whb','wtb','ncb','elb']);for(const k of['rvb','snb']){$(k).removeAttribute('data-i');$(k).removeAttribute('data-d')}R.lastChild.append((()=>{const g=E('div','gr due');g.append($('rvb'),$('snb'));return g})());
+// i due testi che l'app riscrive da sola: tolgo il simbolo doppio
+for(const [k,r] of[['rvb',/^⇄ /],['snb',/^\S+ /]]){const p=()=>{const b=$(k);if(/^[^A-Z]/.test(b.textContent))b.textContent=b.textContent.replace(r,'')};p();new MutationObserver(p).observe($(k),{childList:true})}
+R.append(E('h3','','Segui gli impianti'));R.append($('imp'),$('leg'));$('imp').classList.remove('min');$('leg').classList.remove('min');
+[...$('impl').children].forEach(b=>{const f=b.onclick;b.onclick=()=>{if(!B.classList.contains('imp'))$('impb').onclick();$('imp').classList.remove('min');f();if(!sm())$('impd').scrollIntoView({block:'nearest'})}});
+const x=chiudiX(()=>$('impb').onclick());x.id='impx';$('impd').before(x);
+$('leg').prepend(chiudiX(()=>B.classList.add('noG')));$('sec').addEventListener('click',()=>B.classList.remove('noG'));
+$('trp').prepend(chiudiX(()=>$('trb').onclick()));$('trp').firstChild.style.alignSelf='flex-end';
+const mr=E('div','mr');mr.innerHTML='<b>FS 875.110</b><span>Locotender a vapore</span>';L.prepend(chiudiX(()=>tl.onclick()),mr);R.prepend(chiudiX(()=>tr.onclick()));
+const sm=()=>innerWidth<900,rz=()=>dispatchEvent(new Event('resize'));
+const tl=E('button','tg','‹'),tr=E('button','tg','›');tl.id='tL';tr.id='tR';tl.title='Mostra le viste';tr.title='Mostra le animazioni';
+const sy=()=>{tl.textContent=(sm()?!B.classList.contains('dr'):B.classList.contains('noL'))?'›':'‹';tr.textContent=B.classList.contains('noR')?'‹':'›'};
+tl.onclick=()=>{B.classList.toggle(sm()?'dr':'noL');sy();rz()};tr.onclick=()=>{B.classList.toggle('noR');sy();rz()};B.append(tl,tr);sy();
+$('c').addEventListener('pointerdown',()=>{B.classList.remove('dr');sy()});
+const eg=E('button','','✕ Esci');eg.id='escG';eg.onclick=()=>$('big').onclick();B.append(eg);rz()})();
 </script>
 </body>
 </html>
