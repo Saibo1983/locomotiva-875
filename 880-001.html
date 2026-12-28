@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Locomotiva FS 880.001 in 3D</title>
-<script>if(new URLSearchParams(location.search).has('amici'))document.documentElement.classList.add('amici')</script>
+<script>addEventListener('load',()=>document.documentElement.classList.add('ui'));if(new URLSearchParams(location.search).has('amici'))document.documentElement.classList.add('amici')</script>
 <style>/* link per gli amici (indirizzo con ?amici): senza Nota, Nome e Modifica */
 .amici #annb,.amici #pkb,.amici #edb{display:none!important}
+/* finche' il modello non e' pronto si vede solo la scritta di attesa: prima compariva per un attimo il vecchio menu */
+html:not(.ui) body>*{visibility:hidden!important}html:not(.ui) body::before{content:'Carico la locomotiva…';position:fixed;inset:0;display:grid;place-items:center;background:#a8b0b8;color:#1b1c1f;font:600 17px system-ui,sans-serif}
 </style>
 <meta name="claude:search" content="Modello 3D interattivo della locotender a vapore FS 880.001, ricavato dai disegni FS del gruppo 880 e dal figurino delle 88001-88012 (1916), con vapore surriscaldato e distributori cilindrici. Si ruota, si ingrandisce e si mettono in moto ruote e bielle. Viste laterali, frontale, posteriore e dall'alto, e una sezione longitudinale animata che mostra fuoco, gas caldi, acqua, vapore e stantuffo in movimento.">
 <style>
