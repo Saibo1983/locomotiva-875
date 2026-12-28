@@ -331,18 +331,18 @@ TAGI=TGN("camminamento laterale: la lamiera del praticabile sporge di una decina
 TAGI=TGN("lunghezza, dalla pedana anteriore fino alla cabina, con il bordo esterno piegato in giu' (foto della 875 monumentata,");
 // 875.039 di fronte: e' la sottile cornice sotto le casse). Stretto: ci si appoggia un piede tenendosi ai mancorrenti.
 TAGI=TGN("875.039 di fronte: e' la sottile cornice sotto le casse). Stretto: ci si appoggia un piede tenendosi ai mancorrenti.");
-for(const s of[-1,1]){const zz=(a,b)=>[Math.min(s*a,s*b),Math.max(s*a,s*b)];
- // rientranza (Dis. 528491, pianta, segnalata dall'utente): davanti il camminamento finisce e il bordo rientra con una curva a S fino al filo
- // della pedana (z 225). Curva da x -455 a -385, riletta sulla pianta con la scala corretta (0,8997 unita' per pixel); profondita' = larghezza del camminamento
- M.box(-385,470,284,292,...zz(225,247),C.dk,.5);
- M.box(-385,470,281,292,...zz(245,249),C.dk,.5);
- {const N=12,X0=-455,X1=-385,Zo=t=>225+24*(1-Math.cos(Math.PI*t))/2,T=(p,q,r,o)=>{const n=cross(sub(q,p),sub(r,p));if(n[0]*o[0]+n[1]*o[1]+n[2]*o[2]<0)M.tri(p,r,q,C.dk,.5);else M.tri(p,q,r,C.dk,.5)},P=(x,y,z)=>[x,y,s*z];
-  for(let i=0;i<N;i++){const xa=X0+(X1-X0)*i/N,xb=X0+(X1-X0)*(i+1)/N,za=Zo(i/N),zb=Zo((i+1)/N),dz=zb-za,o=[-dz,0,s*(xb-xa)];
-   T(P(xa,292,225),P(xa,292,za),P(xb,292,zb),[0,1,0]);T(P(xa,292,225),P(xb,292,zb),P(xb,292,225),[0,1,0]);
-   T(P(xa,284,225),P(xa,284,za),P(xb,284,zb),[0,-1,0]);T(P(xa,284,225),P(xb,284,zb),P(xb,284,225),[0,-1,0]);
-   T(P(xa,281,za),P(xb,281,zb),P(xb,292,zb),o);T(P(xa,281,za),P(xb,292,zb),P(xa,292,za),o);
-   T(P(xa,281,za-4),P(xb,281,zb-4),P(xb,281,zb),[0,-1,0]);T(P(xa,281,za-4),P(xb,281,zb),P(xa,281,za),[0,-1,0])}}
- for(let x=-370;x<460;x+=40)M.rivet([x,288,s*249],[0,0,s],C.dk,2,1.2)}
+// Rifatto in quote finali sul Dis. 528491 (sezione): UNA lamiera sottile sotto la cassa che sporge ~10 cm (z 318,5), senza bordo piegato ne' chiodi. Prima la correzione delle proporzioni
+// aveva staccato il bordo dalla lamiera, lasciando una fessura di ~4 cm per tutta la lunghezza.
+// Sotto, rientrato, il longherone ad angolare alto ~90 mm che la regge (disegno in sezione e tratteggiato di fianco, foto dell'utente) e, davanti, la mensola triangolare imbullonata al telaio (x -344).
+// Rientranza davanti (pianta, segnalata dall'utente): curva a S da x -455 a -385, dal filo della pedana (z 273) al bordo. STIMATI: spessori, bulloni.
+NUOVO(M,()=>{for(const s of[-1,1]){const zz=(a,b)=>[Math.min(s*a,s*b),Math.max(s*a,s*b)],ya=379,yb=381.4,ZE=318.5,ZP=272.5,N=16,P=(x,y,z)=>[x,y,s*z],Q=(a,b,c,d)=>s>0?M.quad(a,b,c,d,C.dk,.5):M.quad(d,c,b,a,C.dk,.5);
+  M.box(-385,485.5,ya,yb,...zz(268,ZE),C.dk,.5);
+  const Z=u=>ZP+(ZE-ZP)*(1-Math.cos(Math.PI*u))/2;for(let i=0;i<N;i++){const a=-455+70*i/N,b=-455+70*(i+1)/N,za=Z(i/N),zb=Z((i+1)/N);
+   Q(P(a,yb,ZP),P(a,yb,za),P(b,yb,zb),P(b,yb,ZP));Q(P(a,ya,ZP),P(b,ya,ZP),P(b,ya,zb),P(a,ya,za));Q(P(a,ya,za),P(b,ya,zb),P(b,yb,zb),P(a,yb,za))}
+  M.box(-342,485.5,359,ya,...zz(288.4,290),C.blk,.5);M.box(-342,485.5,ya-1.6,ya,...zz(278,288.4),C.blk,.5);
+  for(const [x,d] of[[-345,-1],[-343,1]]){const A=[x,359,s*288.4],B=[x,359,s*146],D=[x,322,s*146],E=[x,322,s*188];for(const [p,q,r] of[[A,B,D],[A,D,E]]){const n=cross(sub(q,p),sub(r,p));n[0]*d<0?M.tri(p,r,q,C.blk,.5):M.tri(p,q,r,C.blk,.5)}}
+  {const a=[-345,359,s*288.4],b=[-343,359,s*288.4],c=[-343,322,s*188],e=[-345,322,s*188];s>0?M.quad(e,c,b,a,C.blk,.5):M.quad(a,b,c,e,C.blk,.5)}
+  M.box(-352,-343,320,361,...zz(145,146.6),C.blk,.5);for(const y of[327,340.5,354])M.rivet([-348,y,s*146.6],[0,0,s],C.blk,2.2,1.6)}});
 // lamiera a rombi della pedana (modellino_02 e modellino_01: rilievi piccoli e fitti a rombo, file sfalsate; prima erano quadretti larghi in griglia).
 // Rombi lunghi 8 mm in x e larghi 5 in z, passo 11 x 7, ogni fila spostata di mezzo passo; misure STIMATE sulla densita' vista nel modellino
 {const rh=(cx,cz)=>{const a=4,b=2.5,k=.7,y0=292,y1=293.3,lo=[[cx-a,y0,cz],[cx,y0,cz+b],[cx+a,y0,cz],[cx,y0,cz-b]],hi=lo.map(p=>[cx+(p[0]-cx)*k,y1,cz+(p[2]-cz)*k]),
@@ -871,7 +871,7 @@ for(const s of[-1,1]){TAGI=TN.indexOf("casse d'acqua"); // senza questo la cassa
   const xt=uwt(-382,535),xb=uwt(-382,285),P=(ya,yb)=>[[xb,285],[470,285],[470,sy(470,ya,608)],[440,yb],[xt,yb]];
   M.prism(P(225,535),Math.min(s*150,s*225),Math.max(s*150,s*225),C.tank,.3);
   for(let z=122;z<150;z+=2){const yy=sy(0,z+1,608);M.prism([[xb,285],[470,285],[470,sy(470,z+1,608)],[440,yy],[xt,yy]],Math.min(s*z,s*(z+2)),Math.max(s*z,s*(z+2)),C.tank,.3)}}
- M.box(uwt(-385,285),473,285,297,s*225,s*230,C.dk,.5);
+ // (listello alla base della cassa tolto: nel Dis. 528491 non c'e')
  const z=s*226;
  rivets(uwt(-369,522),522,462,522,z);rivets(uwt(-369,300),300,uwt(-369,520),520,z,27);
  // linea incisa orizzontale (foto)
@@ -891,20 +891,24 @@ TAGI=TGN("linea incisa orizzontale (foto)");
  // sportelli a capsula in due metà, con giro di chiodi e quattro cerniere a bandella (foto dall'alto)
 TAGI=TGN("sportelli a capsula in due metà, con giro di chiodi e quattro cerniere a bandella (foto dall'alto)");
  // Dis. 528491: in sezione il collare e' alto 140 mm sopra la cassa, col coperchio sopra e il tirante di chiusura sul bordo esterno; in pianta e' lungo ~1150 mm (x -292..-34).
- // Larghezza ridotta di ~10 mm per non toccare il corrimano. A sinistra la meta' posteriore e' mobile (comando "Carico acqua").
+ // Larghezza ridotta di ~10 mm. A sinistra la meta' posteriore e' mobile (comando "Carico acqua").
  NUOVO(M,()=>{const G=BOC,o=stadio(G.R,0),n=o.length;
   for(let i=0;i<n;i++){const a=o[i],b=o[(i+1)%n],k=(G.R-2.5)/G.R,q=p=>[G.cx+(p[0]-G.cx)*(1-2.5/G.HL),G.zc+(p[1]-G.zc)*k],c=q(a),d=q(b),P=(p,y)=>[p[0],y,s*p[1]];
    M.quad(P(a,G.y0),P(b,G.y0),P(b,G.y1),P(a,G.y1),C.tank,.5);M.quad(P(d,G.y0),P(c,G.y0),P(c,G.y1),P(d,G.y1),[.05,.055,.062],.3);M.quad(P(a,G.y1),P(b,G.y1),P(d,G.y1),P(c,G.y1),C.tank,.5);
    M.tri([G.cx,G.y0+.6,s*G.zc],P(c,G.y0+.6),P(d,G.y0+.6),[.012,.014,.018],.05);
    M.cyl(P(a,G.y0+1.5),P(b,G.y0+1.5),2.4,2.4,C.dk,.4,6,false)}
   for(let i=0;i<n;i+=2)M.rivet([o[i][0]+(o[i][0]-G.cx)*.004,G.y0+8,s*(G.zc+(o[i][1]-G.zc)*1.01)],norm([Math.abs(o[i][0]-G.cx)>G.HL-G.R?o[i][0]-G.cx-Math.sign(o[i][0]-G.cx)*(G.HL-G.R):0,0,s*(o[i][1]-G.zc)]),C.tank,1.8,1.1);
-  // tirante di chiusura: staffa sul bordo esterno, occhio e leva orizzontale, sotto il corrimano
-  for(const x of[G.cx-60,G.cx+60]){M.box(x-5,x+5,G.y0,G.y0+3,Math.min(s*283,s*300),Math.max(s*283,s*300),C.gray,.6);M.box(x-2,x+2,G.y0+3,G.y0+14,Math.min(s*288,s*294),Math.max(s*288,s*294),C.gray,.6);
-   M.cyl([x-4,G.y0+17,s*291],[x+4,G.y0+17,s*291],6,6,C.gray,.7,16);M.cyl([x,G.y0+17,s*296],[x,G.y0+17,s*318],2.6,2.6,C.gray,.7,10)}
   if(s<0)mezzoCop(M,s,1);mezzoCop(M,s,-1)});
- for(const x of[-323,-110,154,420])
-  {M.tube([[x,533,s*218],[x,577,s*218]],5,C.blk);M.ball([x,579,s*218],8,C.blk)}
- pipe([[-375,532,s*218],[-373,562,s*218],[-361,575,s*218],[-323,577,s*218],[0,577,s*218],[420,577,s*218],[440,577,s*218],[462,lv(462,577),s*218],[482,lv(482,577),s*218]],4,C.blk,.75,true);
+ // CORRIMANO delle casse, in quote finali. Dis. 528491 (sezione e viste di fronte): montanti con occhio, asse ~100 mm sopra la cassa (prima 143, mai misurato), tondo ~32 mm, occhio ~53 mm.
+  // In testa gira di 90 gradi e attraversa la cassa fino a un montante vicino alla caldaia (foto 875.019 e 875.039); dietro prosegue sul fianco della cabina fino alla cornice della porta (875.039, 880.001).
+  // Posizione dei montanti laterali dalla foto di fianco della 875.039. STIMATI: raggio della curva e sostegno sullo spigolo della cabina. Il vecchio 'tirante di chiusura' del bocchettone era questo corrimano letto male: tolto.
+  {const t0=TAGI,r0=REG;TAGI=TGN('corrimano delle casse: gira in testa alla cassa e prosegue sul fianco della cabina fino alla porta');
+   NUOVO(M,()=>{const y=644.3,z=290.5,Z=309,X=-348,R=14,L=(a,b)=>M.cyl(a,b,3.5,3.5,C.blk,.75,14),arc=[];
+    for(let i=0;i<=8;i++){const q=i/8*Math.PI/2;arc.push([X+R-R*Math.cos(q),y,s*(z-R+R*Math.sin(q))])}
+    L([X,y,s*164],arc[0]);M.tube(arc,3.5,C.blk);L(arc[8],[455,y,s*z]);M.tube(smooth([[454,y,s*z],[461,y,s*z],[470,y,s*(z+Z)/2],[479,y,s*Z],[488,y,s*Z]],6),3.5,C.blk);L([487,y,s*Z],[623.5,y,s*Z]);
+    M.ball([X,y,s*164],3.5,C.blk,.75);
+    for(const [x,q] of[[-321,z],[-70,z],[205,z],[451,z],[X,184]]){M.cyl([x,622,s*q],[x,624,s*q],5.2,5.2,C.blk,.7,14);M.cyl([x,623,s*q],[x,y-3,s*q],3.2,2.4,C.blk,.7,12);M.ball([x,y,s*q],5.9,C.blk,.8)}
+    M.cyl([502,y,s*300.5],[502,y,s*Z],2.6,2.6,C.blk,.7,12);M.cyl([502,y,s*300.5],[502,y,s*302.5],6,6,C.blk,.7,14);M.ball([502,y,s*Z],5.4,C.blk,.75);M.ball([620,y,s*Z],4.6,C.blk,.75)});TAGI=t0;REG=r0} // REG: TGN cambia anche la regola delle proporzioni, che serve alla cassa seguente
 }
 // sportello a due ante sulla cassa destra (foto 880.051, lato destro): cornice in rilievo, due ante con giunto centrale,
 TAGI=TGN("sportello a due ante sulla cassa destra (foto 880.051, lato destro): cornice in rilievo, due ante con giunto centrale,");
@@ -935,6 +939,19 @@ TAGI=TGN("maniglia ad U in basso al centro");
 // la tramoggia c'era anche sulla 875 (chiodi inclinati nella foto della 875.039). Bordo alto ~9 cm sopra la cassa: foto dell'utente (875/880 in servizio, vasca con la pala appoggiata), a occhio. Livello del carbone e spessori STIMATI.
 let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
 TAGI=TGN("vano del carbone nella cassa sinistra (chiodi della tramoggia: foto 875.039; coperchi: Dis. 568863, gr. 880; contenuto dedotto)");
+// parete interna delle casse a piombo: 1484 mm fra le due casse (quota scritta sul Dis. 528491), cioe' z 165,6; prima in basso era ~3 cm piu' lontana dalla caldaia
+{const D=M.d,tc=TN.indexOf("casse d'acqua");for(let k=0;k<D.length;k+=12){if(M.tg[k/12]!==tc)continue;const y=D[k+1],z=D[k+2],q=Math.abs(z);if(y<380||y>625||q>215)continue;D[k+2]=Math.sign(z)*(q-((622-y)*7/238-.6)*Math.min(1,(215-q)/43))}}
+// rivestimento del forno: dal fianco della caldaia scende quasi diritto fino al telaio (Dis. 528491, sezione in cabina e vista di fianco); prima si vedeva la lamiera interna, ~3 cm piu' stretta
+{const t0=TAGI,r0=REG;TAGI=TGN('rivestimento del forno fra caldaia e casse (Dis. 528491)');NUOVO(M,()=>{const L=[[572,149],[540,150.5],[500,150],[456,147.5],[418,145.5],[381,143.5],[366,143]],X=[232,486];
+ for(const s of[-1,1])for(let i=0;i<L.length-1;i++){const [y,z]=L[i],[w,u]=L[i+1],p=[X[0],w,s*u],q=[X[1],w,s*u],r=[X[1],y,s*z],e=[X[0],y,s*z];s>0?M.quad(p,q,r,e,C.blk,.6):M.quad(e,r,q,p,C.blk,.6);
+  const f=[X[0],w,s*(u-14)],g=[X[0],y,s*(z-14)];s>0?M.quad(f,p,e,g,C.blk,.6):M.quad(g,e,p,f,C.blk,.6)}});TAGI=t0;REG=r0}
+// SCALINO sulla testata delle casse per salire sopra. Dis. 528491: in pianta mensola di lamiera striata 250 x ~135 mm (z 204-260), di fianco a y 506, circa a meta' altezza; stessa posizione nella foto della 880 mandata dall'utente.
+// Il disegno ne mostra uno, sull'altro lato e' speculare (richiesta dell'utente). STIMATI: spessore, rilievi, due staffe triangolari sotto e chiodi.
+{const t0=TAGI,r0=REG;TAGI=TGN("scalino sulla testata delle casse d'acqua (Dis. 528491)");NUOVO(M,()=>{for(const s of[-1,1]){const zz=(a,b)=>[Math.min(s*a,s*b),Math.max(s*a,s*b)],x0=-385,x1=-354.4;
+ M.box(x0,x1,504.2,506,...zz(204,260),C.tank,.6);M.box(x0,x0+1.6,500.5,504.2,...zz(204,260),C.tank,.6);M.box(x1-1.4,x1,492,504.2,...zz(204,260),C.tank,.6);
+ for(const z of[206,256.5]){const a=[x1-1.4,504.2],b=[x0+4,504.2],c=[x1-1.4,484];const P=(q,w)=>[q[0],q[1],s*(z+w)],T=(p,q,r,d)=>{const n=cross(sub(q,p),sub(r,p));n[2]*d<0?M.tri(p,r,q,C.tank,.6):M.tri(p,q,r,C.tank,.6)};T(P(a,0),P(b,0),P(c,0),-s);T(P(a,1.6),P(b,1.6),P(c,1.6),s);{const p=P(b,0),q=P(b,1.6),r=P(c,1.6),e=P(c,0);cross(sub(q,p),sub(r,p))[1]>0?M.quad(e,r,q,p,C.tank,.6):M.quad(p,q,r,e,C.tank,.6)}}
+ for(const z of[212,232,252])M.rivet([x1-1.4,497,s*z],[-1,0,0],C.tank,1.4,.9);
+ for(let i=0;i<4;i++)for(let j=0;j<8;j++){const x=x0+5+i*7,z=208.5+j*6.4+(i%2)*3.2;if(z>257)continue;const q=[[x-2.2,506,s*z],[x,506,s*(z+1.2)],[x+2.2,506,s*z],[x,506,s*(z-1.2)]],h=[x,506.8,s*z];for(let k=0;k<4;k++){const a=q[k],b=q[(k+1)%4];cross(sub(b,a),sub(h,a))[1]<0?M.tri(b,a,h,C.tank,.8):M.tri(a,b,h,C.tank,.8)}}}});TAGI=t0;REG=r0}
 const VAN={x0:155,x1:484,xm:268,z0:177,z1:277,y:0,h:20};
 NUOVO(M,()=>{const G=VAN,t0=TN.indexOf("casse d'acqua"),T1=TAGI,a0=G.x0+2,a1=G.x1-2,c0=G.z0+3,c1=G.z1-3,yb=552,D=M.d,n0=D.length;
  // piano della cassa in quel punto
@@ -972,7 +989,7 @@ TAGI=TGN("pareti ai lati dell'ingresso con l'intaglio a C (specchiato tra bordo 
   M.box(631,686,285,505,z0,z1,C.blk);
   M.prism([[686,285],[706,285],[706,yb],...A(695,yb+9,9,-PI/2,-PI)],z0,z1,C.blk);
   M.prism([[686,505],...A(695,yt-9,9,PI,PI/2),[706,yt],[706,505]],z0,z1,C.blk);
-  M.prism([[826,285],[881,285],[881,505],[826,505]],z0,z1,C.blk);NUOVO(M,()=>M.prism([[862,353],[960,353],[1013,575],[862,575]],s>0?290:-301,s>0?301:-290,C.blk)); // Dis. 528491: carbonaia alta 2580 mm dal ferro
+  M.prism([[826,285],[881,285],[881,505],[826,505]],z0,z1,C.blk);NUOVO(M,()=>M.prism([[862,353],[960,353],[1013,575],[862,575]],s>0?290:-301,s>0?301:-290,C.blk));NUOVO(M,()=>M.box(862,942.2,574.9,580.1,s>0?290:-301,s>0?301:-290,C.blk)); /* chiude i ~2 cm rimasti fra parte bassa e alta del fianco */ // Dis. 528491: carbonaia alta 2580 mm dal ferro
   M.prism([[826,285],...A(817,yb+9,9,0,-PI/2),[806,yb],[806,285]],z0,z1,C.blk);
   M.prism([[826,505],[806,505],[806,yt],...A(817,yt-9,9,PI/2,0)],z0,z1,C.blk);}
  M.box(881,947,484,725,z0,z1,C.blk);
@@ -1012,20 +1029,9 @@ TAGI=TGN("davanti a ogni intaglio a C un palo con palletta, raccordato all'arco 
  M.label([560,433,s*222],[s*42,0,0],[0,26,0],T.num);
  M.label([890,330,s*222],[s*56,0,0],[0,22,0],T.peso);
 }
-// pavimento in tavole; dietro, contro la parete della carbonaia, il pavimento e' ribassato (video della 880.001 a Primolano):
-TAGI=TGN("pavimento in tavole; dietro, contro la parete della carbonaia, il pavimento e' ribassato (video della 880.001 a Primolano):");
-// una vaschetta di lamiera, circa 10 cm piu' in basso, dove il carbone scende dalla bocca della tramoggia e il fuochista lo raccoglie con la pala.
-TAGI=TGN("una vaschetta di lamiera, circa 10 cm piu' in basso, dove il carbone scende dalla bocca della tramoggia e il fuochista lo raccogli");
-// Larghezza fra le ruote accoppiate posteriori, che arrivano quasi sotto le tavole, profondita' fino alla parete; il bordo delle tavole e' protetto da un angolare.
-TAGI=TGN("Larghezza fra le ruote accoppiate posteriori, che arrivano quasi sotto le tavole, profondita' fino alla parete; il bordo delle tav");
-M.box(470,812,270,292,-205,205,C.wood,.05);
-// vaschetta a trapezio (richiesta dell'utente): base maggiore ±98 verso la bocca del carbone, base minore ±60 verso il forno (STIMATA)
-const VZ=x=>60+38*Math.max(0,Math.min(1,(x-812)/68)),piano=(P,y0,y1,c,s)=>{let a=0,cx=0,cz=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];a+=p[1]*q[0]-p[0]*q[1];cx+=p[0]/P.length;cz+=p[1]/P.length}if(a<0)P=[...P].reverse();
- for(let i=1;i<P.length-1;i++){M.tri([P[0][0],y1,P[0][1]],[P[i][0],y1,P[i][1]],[P[i+1][0],y1,P[i+1][1]],c,s);M.tri([P[0][0],y0,P[0][1]],[P[i+1][0],y0,P[i+1][1]],[P[i][0],y0,P[i][1]],c,s)}
- for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];M.quad([p[0],y0,p[1]],[q[0],y0,q[1]],[q[0],y1,q[1]],[p[0],y1,p[1]],c,s)}};
-for(const s of[-1,1]){piano([[812,s*60],[880,s*98],[930,s*98],[930,s*205],[812,s*205]].slice(0,2).concat([[880,s*205],[812,s*205]]),270,292,C.wood,.05);M.box(880,930,270,292,Math.min(s*98,s*205),Math.max(s*98,s*205),C.wood,.05);M.box(880,930,270,292,Math.min(s*60,s*98),Math.max(s*60,s*98),C.wood,.05)}
-piano([[812,-60],[880,-98],[880,98],[812,60]],262,271,[.11,.11,.12],.45);M.box(880,930,262,271,-98,98,[.11,.11,.12],.45);M.box(808,814,268,294,-62,62,C.steel,.7);
-for(const s of[-1,1])piano([[811,s*58.5],[880,s*96.5],[880,s*100.5],[811,s*62.5]],268,293.8,C.steel,.7);
+// pavimento in tavole, continuo fino alla parete del carbone (Dis. 528491). La vaschetta ribassata col carbone e' stata tolta su richiesta dell'utente.
+TAGI=TGN("Larghezza fra le ruote accoppiate posteriori, che arrivano quasi sotto le tavole, profondita' fino alla parete; il bordo delle tav");{const rg=REG;TAGI=TGN("pavimento della cabina in tavole");REG=rg} // stessa regola di posizione di prima
+M.box(470,812,270,292,-205,205,C.wood,.05);M.box(812,930,270,292,-205,205,C.wood,.05);
 // parete anteriore con due finestre ovali vere
 TAGI=TGN("parete anteriore con due finestre ovali vere");
 {const x0=470,x1=486,yc=712,hb=48,zc=157,ha=31,arch=z=>788+72*(1-Math.pow(z/226,4));
@@ -1093,7 +1099,7 @@ for(const z of[-217,217])CBB.cyl([958,590,z],[1040,590,z],3.2,3.2,C.blk,.5,8);CB
 // NON e' la forma del disegno: prolunga verso l'alto fianchi e parete posteriore con la stessa inclinazione. Quote finali.
 TAGI=TGN("carbonaia alta (alternativa: come nel modello prima del Dis. 528491)");
 const CBA=new Mesh();CBA.f=false;
-{const sl=(1013-960)/(575-353),X=y=>960+(y-353)*sl,y0=572,y1=676,x0=946;
+{const sl=(1013-960)/(575-353),X=y=>960+(y-353)*sl,y0=572,y1=676,x0=942.4;
  for(const s of[-1,1])CBA.prism([[x0,y0],[X(y0),y0],[X(y1),y1],[x0,y1]],s>0?290:-301,s>0?301:-290,C.blk);
  CBA.prism([[X(y0)-14,y0],[X(y0),y0],[X(y1),y1],[X(y1)-14,y1]],-300.5,300.5,C.blk);
  const xr=X(y1)-3;for(const s of[-1,1])CBA.cyl([x0+8,y1,s*297],[xr,y1,s*297],3.6,3.6,C.blk,.5,8);CBA.cyl([xr,y1,-297],[xr,y1,297],3.6,3.6,C.blk,.5,8);
@@ -1128,18 +1134,30 @@ const roofY=z=>{const t=z/226;return 795+72*(1-t*t*t*t)};
 TAGI=TGN("finestra posteriore: nessuna apertura passante sul frontale cabina");
 // parete interna della carboniera (linea tratteggiata del disegno FS quotato); bocca e sportello sono ricostruiti
 TAGI=TGN("parete interna della carboniera (linea tratteggiata del disegno FS quotato); bocca e sportello sono ricostruiti");
-const RW=new Mesh(warp);
-{const iron=[.19,.195,.205],x0=880,x1=892,B=(y0,y1,z0,z1)=>RW.box(x0,x1,y0,y1,z0,z1,iron,.45);
- B(292,590,-206,-60);B(292,590,60,206);B(410,590,-60,60);
- RW.box(x0,946,586,598,-206,206,iron,.45);
- for(const z of[-64,64])RW.box(x0-6,x0,292,416,z-5,z+5,C.tank,.7);
- RW.box(x0-6,x0,410,420,-72,72,C.tank,.7);
- RW.box(x0-10,x0-4,372,470,-58,58,C.tank,.6);RW.box(x0-18,x0-10,384,394,-18,18,C.steel,.8);
- // carbone che si affaccia dalla bocca
-TAGI=TGN("carbone che si affaccia dalla bocca");
- let k=7;const rnd=()=>(k=(k*16807)%2147483647)/2147483647;
- RW.box(x0+8,x1+14,271,370,-58,58,C.coal,.9);
- for(let i=0;i<110;i++){const z=-52+104*rnd(),x=x0-14+34*rnd(),y=274+(x-x0+14)*2.4*rnd()+8*rnd();RW.ball([x,y,z],5+6*rnd(),C.coal,.95)}}
+// Rifatta in QUOTE FINALI sul Dis. 528491 (vista di fianco e pianta), confrontata col video della 880.012: parete arretrata al centro (x 903, z +-78), diagonale fino a (824, +-172), poi dritta fino al fianco;
+// ripiano del carbone a 550 mm dal pavimento (quota scritta) solo al centro; i vani laterali scendono fino al pavimento (quota ~1000 mm fino al coperchio) e hanno nella diagonale una porticina bassa con maniglia (y 375-475). Coperchio a y 583.
+// La pianta mostra solo mezza cabina: l'altro lato e' speculare per IPOTESI. STIMATI: spessori, guide, cerniere, montanti e chiodi della nicchia. Uso della nicchia non scritto.
+const RW=new Mesh();RW.f=false;
+{const iron=[.19,.195,.205],fe=C.tank,
+  // solido a 8 vertici: base (4 punti [x,z]) fra due quote, facce orientate dal centro
+  SOL=(B,y0,y1,c,s)=>{const L=B.map(p=>[p[0],y0,p[1]]),H=B.map(p=>[p[0],y1,p[1]]),n=B.length,G=[0,1,2].map(k=>[...L,...H].reduce((a,p)=>a+p[k],0)/(2*n)),Q=(a,b,d,f)=>{const v=cross(sub(b,a),sub(d,a)),m=sub(mul(add(a,d),.5),G);v[0]*m[0]+v[1]*m[1]+v[2]*m[2]<0?RW.quad(f,d,b,a,c,s):RW.quad(a,b,d,f,c,s)};
+   for(let k=0;k<n;k++){const q=(k+1)%n;Q(L[k],L[q],H[q],H[k])}Q(L[0],L[1],L[2],L[3]);Q(H[0],H[1],H[2],H[3])};
+  // centro: sopra il ripiano lamiera chiusa (piu' avanti fino a y 547, poi rientra: sagoma del disegno); sotto, NICCHIA aperta alta 550 mm e profonda 248 (quote scritte), come nel video della 880.012
+  SOL([[899,-78],[901.5,-78],[901.5,78],[899,78]],485,547,iron,.45);SOL([[899,-78],[905.5,-78],[905.5,78],[899,78]],547,549.5,iron,.5);SOL([[903,-78],[905.5,-78],[905.5,78],[903,78]],549.5,583,iron,.45);
+  SOL([[903,-78],[930,-78],[930,78],[903,78]],583,585.5,iron,.5);
+  for(const s of[-1,1]){RW.prism([[903,338],[930,338],[938,354],[973,485],[903,485]],s>0?78:-80.5,s>0?80.5:-78,iron,.45);SOL([[898.5,s*70],[903,s*70],[903,s*78],[898.5,s*78]],354,476,fe,.6);for(const y of[375,410,445])RW.rivet([898.5,y,s*74],[-1,0,0],fe,1.2,.8)}
+  SOL([[903,-78],[941,-78],[941,78],[903,78]],355,357.8,iron,.4);
+  for(let z=-66;z<=66;z+=22)for(const y of[491,541])RW.rivet([899,y,z],[-1,0,0],iron,1.2,.8);
+  for(const s of[-1,1]){const S=B=>B.map(p=>[p[0],s*p[1]]),d=[-.6433,.7656],n=[-.7656,-.6433],D=(u,h)=>[903+d[0]*u+n[0]*h,78+d[1]*u+n[1]*h],lam=(u0,u1,h0,h1,y0,y1,c,k)=>SOL(S([D(u0,h0),D(u1,h0),D(u1,h1),D(u0,h1)]),y0,y1,c,k);
+   lam(0,122.8,-2.5,0,338,583,iron,.45);SOL(S([[824,172],[826.5,172],[826.5,290.5],[824,290.5]]),354,583,iron,.45);
+   SOL(S([[903,78],[824,172],[824,290.5],[930,290.5]]),583,585.5,iron,.5);SOL(S([[930,78],[903,78],[930,290.5],[930,290.5]]),583,585.5,iron,.5);
+   // sportello del vano: lamiera, cornice, due cerniere verso il fianco, maniglia a ponte a y 446
+   lam(22,106,0,2,375,475,fe,.6);lam(18,110,0,1.2,491,494,fe,.6);
+   for(const y of[392,458]){lam(88,112,2,3.2,y-3,y+3,C.steel,.7);const a=D(109,3.4);RW.cyl([a[0],y-6,s*a[1]],[a[0],y+6,s*a[1]],2,2,C.steel,.8,12);for(const u of[92,100]){const b=D(u,3.2);RW.rivet([b[0],y,s*b[1]],[n[0],0,s*n[1]],C.steel,1.1,.7)}}
+   {const a=D(36,2),b=D(36,10),c=D(62,10),e=D(62,2),P=p=>[p[0],446,s*p[1]];for(const [p,q] of[[a,b],[b,c],[c,e]])RW.cyl(P(p),P(q),1.9,1.9,C.steel,.85,12);for(const p of[b,c])RW.ball(P(p),1.9,C.steel,.85)}
+  }
+  SOL([[897,-78],[972,-78],[972,78],[897,78]],482.5,485,iron,.5);SOL([[897,-78],[899,-78],[899,78],[897,78]],476,485,fe,.7);
+}
 /* cabina: fondo caldaia e comandi */
 {const iron=[.17,.175,.185],copper=[.68,.40,.24],red=[.72,.12,.1];
  M.box(486,540,292,565,-115,115,iron,.45);M.cyl([486,565,0],[540,565,0],115,115,iron,.45,40);
@@ -1174,8 +1192,6 @@ TAGI=TGN("manometri della cabina: grande e piccolo a destra (Dis. 528491, 875), 
 TAGI=TGN("vite d'inversione: volantino a tre razze ricurve rivolto al macchinista, pomolo rosso, cassa della vite in avanti lungo il fondo");
  {const x=585,y=527,z=-135,rr=33;M.cyl([492,y,z],[574,y,z],9,9,iron,.5,14);M.cyl([574,y,z],[586,y,z],6,6,C.steel,.9,12);M.box(500,520,y-10,y+10,z-30,z-12,iron,.45);}
   // le quattro aste verticali con maniglia rossa non esistevano in nessun disegno: tolte. Al loro posto i comandi degli iniettori (Dis. 568863), piu' avanti nel codice
- {let k=31;const rnd=()=>(k=(k*16807)%2147483647)/2147483647;
-  for(let i=0;i<260;i++){const x=876-60*rnd()*rnd(),h=VZ(x)-7,z=Math.max(-h,Math.min(h,(rnd()-.5)*2.3*h)),c=(x-816)/60,y=273+4*rnd()+22*c*c*rnd();M.ball([x,y,z],3.5+3*rnd(),C.coal,.95)}}
  // SPORTELLI del vano in fondo alle casse d'acqua (~418 mm nella pianta), sulla parete anteriore ai lati della caldaia. Quote finali dal Dis. 528491, mezza vista dalla cabina (lato destro):
  // superiore z 190-283, y 519-607 (luce 460 mm); inferiore z 192-283, y 378-502 (luce 700 mm). Linguette a y 577 e 437 verso la caldaia, due cerniere sull'inferiore a y 473 e 395.
  // Lato sinistro speculare per IPOTESI (il disegno mostra solo il destro). STIMATI: spessori, raggio degli angoli, perni. Uso del vano non scritto (carbone o attrezzi).
@@ -1209,7 +1225,7 @@ TAGI=TGN("sportelli del vano in fondo alla cassa d'acqua (Dis. 528491, lato dest
  // SCOPA di saggina e PALA da fuochista appoggiate alla parete della carbonaia, in quote finali. Prima la lama della pala era infilata sotto il pavimento.
  // Pala: vedi PALA(). Scopa: forma comune, STIMATA (nei riferimenti non c'e').
 TAGI=TGN("scopa di saggina con manico di legno (forma stimata)");
- {const Pf=p=>RCAB(warp(p)),y0=Pf([850,293.5,150])[1],zs=Pf([850,293,150])[2],zp=Pf([850,293,-145])[2],asta=(x,z,dz)=>({b:[x,y0,z],d:norm([(875-x)/222,1,dz])});
+ {const Pf=p=>RCAB(warp(p)),y0=Pf([850,293.5,150])[1],zs=Pf([850,293,150])[2],zp=Pf([850,293,-145])[2],asta=(x,z,dz)=>({b:[x-57,y0,z],d:norm([(875-x)/222,1,dz])});
   NUOVO(M,()=>{const at=(q,u)=>add(q.b,mul(q.d,u)),wd=[.50,.35,.19],sg=[[.66,.52,.27],[.58,.44,.21],[.72,.58,.32]];
    {const q=asta(852,zs,.05);let k=5;const rnd=()=>(k=(k*16807)%2147483647)/2147483647;
     for(let i=0;i<150;i++){const a=rnd()*6.2832,r=Math.sqrt(rnd()),e=add(at(q,1+5*rnd()),[9*r*Math.cos(a),0,25*r*Math.sin(a)]),m=add(at(q,42),[5.2*r*Math.cos(a),0,10*r*Math.sin(a)]),f=add(at(q,68),[3.2*r*Math.cos(a),0,3.6*r*Math.sin(a)]),c=sg[i%3];
@@ -1217,7 +1233,7 @@ TAGI=TGN("scopa di saggina con manico di legno (forma stimata)");
     for(const [u,rx,rz] of[[42,6.4,11.4],[50,5.6,9.2],[60,4.7,6.4]]){const p=[];for(let i=0;i<=24;i++){const a=i*Math.PI/12;p.push(add(at(q,u),[rx*Math.cos(a),0,rz*Math.sin(a)]))}M.tube(p,.8,[.62,.16,.12],.3)}
     M.cyl(at(q,62),at(q,72),4.6,3.4,sg[1],.1,12);M.cyl(at(q,60),at(q,292),2.9,2.7,wd,.3,14);M.ball(at(q,292),2.7,wd,.3)}
 TAGI=TGN("pala da carbone: sponde alte, codolo lungo e impugnatura a T (forma dalla foto dell'utente, misure stimate)");
-   {const q=asta(853,zp,-.04),n=norm(sub([-1,0,0],mul(q.d,-q.d[0])));PALA(M,[838,y0+1.4,zp],q.d,n,1,40,36)}})}
+   {const q=asta(853,zp,-.04),n=norm(sub([-1,0,0],mul(q.d,-q.d[0])));PALA(M,[781,y0+1.4,zp],q.d,n,1,40,36)}})}
  // tavole del pavimento
 TAGI=TGN("tavole del pavimento");
 
@@ -2698,7 +2714,7 @@ CL.f=false;function lid(a){CL.d.length=0;const H=new Mesh(),lc=[.13,.13,.14];H.f
   const zc=sd*112,P=[];for(let i=0;i<=24;i++){const t=i*Math.PI/12;P.push([1026+7*Math.cos(t),598.6,zc+7*Math.sin(t)])}H.tube(P,1.3,lc,.7);H.box(1031,1035,597,600,zc-2,zc+2,lc,.6)}
  // costruito come prima e specchiato attorno al centro del coperchio (x 1003): cerniere dietro (x 1048), anello e bordo libero davanti; ruota attorno alla cerniera posteriore
  const c=Math.cos(-a),sn=Math.sin(-a),CE=RCARB(warp([1048,595,0])),Rp=q=>{const dx=q[0]-CE[0],dy=q[1]-CE[1];return[CE[0]+dx*c-dy*sn,CE[1]+dx*sn+dy*c,q[2]]},Rn=n=>[n[0]*c-n[1]*sn,n[0]*sn+n[1]*c,n[2]];
- for(let k=0;k<H.d.length;k+=12){const p=Rp(RCARB(warp([2006-H.d[k],H.d[k+1],H.d[k+2]]))),n=Rn([-H.d[k+3],H.d[k+4],H.d[k+5]]);if(cbAlta){p[0]+=24;p[1]+=101}CL.d.push(...p,...n,...H.d.slice(k+6,k+12))}}
+ for(let k=0;k<H.d.length;k+=12){const w=RCARB(warp([2006-H.d[k],H.d[k+1],H.d[k+2]]));if(w[0]<959)w[0]-=cbAlta?35.8:11.8; /* il bordo libero arriva fino alla parete della cabina (x 942): prima restava una fessura */ const p=Rp(w),n=Rn([-H.d[k+3],H.d[k+4],H.d[k+5]]);if(cbAlta){p[0]+=24;p[1]+=101}CL.d.push(...p,...n,...H.d.slice(k+6,k+12))}}
 lid(0);
 // CARICO D'ACQUA: mezzo coperchio mobile della cassa sinistra e colonna idrica.
 // Colonna: proporzioni dal disegno "Ferrovia di Valle Senio - Colonna idraulica", scala 1:20, 1912 (braga a Y, capitello, fusto scanalato in basso, base a gradini, contrappeso, braccio flangiato, fanale);
