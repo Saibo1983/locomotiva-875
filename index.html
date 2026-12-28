@@ -2480,6 +2480,7 @@ TAGI=TGN("guide in alto e in basso");
  // leva di manovra: ruota sul perno e trascina le ante
 TAGI=TGN("leva di manovra: ruota sul perno e trascina le ante");
  {const pv=[xd+7,D.y0-22,10],b=-.45+.9*open,h=add(pv,[0,62*Math.sin(b),-72*Math.cos(b)]);SD.cyl(pv,h,3,3,C.steel,.85,8);SD.ball(h,5,[.75,.12,.08],.6);SD.cyl([xd,pv[1],10],pv,4,4,C.dk,.7,10)}
+ if(FC.ferma)return;
  // bagliore dalla bocca e sul pavimento della cabina
 TAGI=TGN("bagliore dalla bocca e sul pavimento della cabina");
  if(open>.02){PM.pan([566,D.y0,-D.w],[566,D.y1,-D.w],[566,D.y1,D.w],[566,D.y0,D.w],[1,.55,.15],.8*open);
@@ -2522,7 +2523,8 @@ TAGI=TGN("stantuffo: mozzo, due dischi a tronco di cono con nervature, corona co
  const KXS=kxEff(th-1.5708,GS[0].kx),xv=195-.2232*(KXS+972);
  SD.prism([[xv-40,247],[xv-27,247],[xv-27,254],[xv+27,254],[xv+27,247],[xv+40,247],[xv+40,262],[xv+28,272],[xv-28,272],[xv-40,262]],S.cz-18,S.cz+18,[.72,.56,.25],.8);
  SD.box(xv-12,xv+12,246,256,S.cz-19,S.cz+19,[.1,.1,.1],.3);SD.cyl([xv+30,259,S.cz],[195-.2232*KXS-34,259,S.cz],4.8,4.8,C.steel,.9,12);
- // camere del cilindro: vapore vivo (con espansione dopo il taglio) e scarico
+ if(ferma()){SD.f=PM.f=RAUTO;drawFiring({ph:0,open:0,c:0,ferma:true},S);return}
+// camere del cilindro: vapore vivo (con espansione dopo il taglio) e scarico
 TAGI=TGN("camere del cilindro: vapore vivo (con espansione dopo il taglio) e scarico");
  // le camere seguono il cassetto vero: ammissione quando il bordo scopre la luce, scarico quando scopre la cavita', poi espansione o compressione
 TAGI=TGN("le camere seguono il cassetto vero: ammissione quando il bordo scopre la luce, scarico quando scopre la cavita', poi espansione o ");
@@ -2642,14 +2644,14 @@ const EXS=[['213 tubi bollitori da 45 mm',[-60,618,0,'q'],'caldaia'],['Piastra t
  ['Ruota motrice',[195,168,150],'ruote'],['Ruota portante',[-697,107,150],'ruote'],['Cilindro',[-483,163,185],'corpo'],['Cassa di distribuzione',[-504,259,185],'corpo'],['Caldaia',[-250,705,0],'corpo']];
 let exLn=0,exX=false; // exX: elenco dei pezzi chiuso con la X; si riapre premendo di nuovo Esploso
 function exList(all){let el=document.getElementById('exl');if(!el){el=document.createElement('div');el.id='exl';el.style.cssText='position:fixed;left:6px;top:44px;max-height:calc(100vh - 130px);width:'+(innerWidth<600?'138px':'176px')+';font-size:'+(innerWidth<600?'9.5px':'11px')+';overflow:auto;background:rgba(255,255,255,.93);border-radius:10px;padding:6px 8px;font-family:system-ui;line-height:1.4;z-index:6;box-shadow:0 2px 8px rgba(0,0,0,.2)';document.body.appendChild(el)}
- el.style.display=ex>.5&&exT>0&&!exX?'block':'none';if(exLn===all.length)return;exLn=all.length;const gr={caldaia:'Tubi della caldaia',surr:'Surriscaldatore',forno:'Forno',cenerario:'Cenerario',telaio:'Telaio',ruote:'Ruote',corpo:'Corpo',biellismi:'Biellismi e distribuzione'};let h='',last='';
+ el.style.display=ex>.5&&exT>0&&!exX?'block':'none';if(exLn===all.length)return;exLn=all.length;const gr={fumo:'Camera a fumo',surrC:'Vapore ai cilindri',corpoC:'Corpo cilindrico',fornoC:'Forno',caldaia:'Tubi della caldaia',surr:'Surriscaldatore',forno:'Forno',cenerario:'Cenerario',telaio:'Telaio',ruote:'Ruote',corpo:'Corpo',biellismi:'Biellismi e distribuzione'};let h='',last='';
  all.forEach((q,i)=>{if(q[2]!==last){last=q[2];h+=`<div style="margin-top:5px;font-weight:600;color:#555">${gr[last]}</div>`}h+=`<div><b style="display:inline-block;min-width:20px;color:#b36b00">${i+1}</b>${q[0]}</div>`});if(innerWidth<600){el.dataset.c=el.dataset.c||'1';if(!el.onclick)el.onclick=()=>{el.dataset.c=el.dataset.c==='1'?'0':'1';exLn=0;exList(all)}}
  const col=el.dataset.c==='1'&&innerWidth<600;el.innerHTML=col?'<b>Elenco pezzi ▸</b>':(innerWidth<600?'<b>Elenco pezzi ▾</b>':'')+h;el.style.overflow='auto';el.prepend(chiudiX(()=>{exX=true;el.style.display='none'}))}
 // X rotonda per chiudere una finestra
 function chiudiX(f){const b=document.createElement('button');b.className='chx';b.textContent='✕';b.title='Chiudi';b.setAttribute('aria-label','Chiudi');b.onclick=e=>{e.stopPropagation();f()};return b}
 function exLabels(VP){const el=document.getElementById('lbls');if(ex<.5){el.innerHTML='';return}
- const r=cv.getBoundingClientRect();let h='',i=0;const all=EXS.map(q=>[q[0],q[1],q[2]]).concat(Object.entries(PT).map(([n,p])=>[n,p,'biellismi']));
- for(const [n,p1,g] of all){const o=exOff(g,1),p0=p1[3]==='q'?p1:RAUTO(p1),p=[p0[0]+o[0],p0[1]+o[1],p0[2]+o[2]];i++;
+ const r=cv.getBoundingClientRect();let h='',i=0;const cal=calV(),all=cal?EXC.map(q=>[q[0],[...q[1],'q'],q[3],q[2]]):EXS.map(q=>[q[0],q[1],q[2]]).concat(Object.entries(PT).map(([n,p])=>[n,p,'biellismi']));
+ for(const [n,p1,g,co] of all){const o=co?calOff(co):exOff(g,1),p0=p1[3]==='q'?p1:RAUTO(p1),p=[p0[0]+o[0],p0[1]+o[1],p0[2]+o[2]];i++;
   const x=VP[0]*p[0]+VP[4]*p[1]+VP[8]*p[2]+VP[12],y=VP[1]*p[0]+VP[5]*p[1]+VP[9]*p[2]+VP[13],w=VP[3]*p[0]+VP[7]*p[1]+VP[11]*p[2]+VP[15];
   if(w<=0)continue;const sx=r.left+(x/w+1)/2*r.width,sy=r.top+(1-y/w)/2*r.height;if(sx<0||sy<0||sx>innerWidth||sy>innerHeight)continue;
   h+=`<div class="lb" style="left:${sx.toFixed(0)}px;top:${sy.toFixed(0)}px;opacity:${Math.min(1,(ex-.5)*3)};padding:1px 6px"><b style="margin:0">${i}</b></div>`}el.innerHTML=h;exList(all)}
@@ -3052,13 +3054,104 @@ function aoSize(w,h){if(!HQ||(w==aoW&&h==aoH))return;aoW=w;aoH=h;
  gl.bindFramebuffer(gl.FRAMEBUFFER,aoFb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,aoTex,0);
  gl.bindRenderbuffer(gl.RENDERBUFFER,aoSize.rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,aoSize.rb);
  aoOk=gl.checkFramebufferStatus(gl.FRAMEBUFFER)==gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.activeTexture(gl.TEXTURE0)}
+/* ---------- CALDAIA ESPLOSA (Dis. 2146914 "Insieme della caldaia" gruppi 851-875-880 e Dis. 2044893) ----------
+ Vista ferma: la caldaia senza rivestimento, con le lamiere aperte a meta' (resta la meta' destra), separata nelle sue parti. Scala 0,2232 per mm, asse a y 562,5.
+ Dal disegno: anelli da 1250 mm, lamiera 14 mm; camera a fumo 1270; duomo 730; involucro del forno 1350 sopra e 1250 sotto; forno in rame largo 1090. Riusa i pezzi gia' modellati di scappamento, camino, tubi, forno e cenerario.
+ STIMATI: numero dei chiodi, lunghezza dei tiranti del cielo. Si costruisce la prima volta che si apre */
+const CAL={on:false,P:null},calV=()=>CAL.on&&(ex>.01||exT>0);
+function calBuild(){
+ const T0=TAGI,rg=REG,Y0=562.5,fe=[.33,.345,.375],fi=[.235,.24,.255],tg=[.70,.72,.75],cu=[.62,.33,.17],nero=[.02,.02,.02],PI=Math.PI,P=[];
+ const nu=()=>{const m=new Mesh();m.f=false;return m},nome=s=>{TAGI=TGN(s);REG=null};
+ // copia da una mesh gia' pronta i triangoli che servono
+ const cop=(o,m,ok,f)=>{const d=m.d,sy=m.tg.length*12===d.length;for(let k=0;k<d.length;k+=36){if(!ok(sy?TN[m.tg[k/12]]:'',d,k))continue;for(let j=0;j<36;j+=12){const q=d.slice(k+j,k+j+12);if(f)f(q);for(const v of q)o.d.push(v);o.tg.push(sy?m.tg[k/12]:TAGI)}}return o};
+ const V4=(m,p,n,c,s)=>{for(const i of[0,1,2,0,2,3])m.v(p[i],n[i],c,s)};
+ // mezzo anello (z<=0) da x0 a x1, raggio e centro variabili, spessore t, eventuale foro tondo in alto [x,r]; i bordi tagliati sono chiari
+ const semi=(m,x0,x1,r0,c0,r1,c1,t,H)=>{const N=48,L=(x,a,b)=>a+(b-a)*(x-x0)/(x1-x0),pt=(x,a,e)=>{const r=L(x,r0,r1)-e;return[x,L(x,c0,c1)+r*Math.sin(a),-r*Math.cos(a)]},nn=a=>[0,Math.sin(a),-Math.cos(a)];
+  const h=a=>{if(!H||a<0)return 0;const z=L(H[0],r0,r1)*Math.cos(a);return z<H[1]?Math.sqrt(H[1]*H[1]-z*z):0};
+  for(let i=0;i<N;i++){const a=-PI/2+PI*i/N,b=-PI/2+PI*(i+1)/N,ha=h(a),hb=h(b),S=ha||hb?[[x0,x0,H[0]-ha,H[0]-hb],[H[0]+ha,H[0]+hb,x1,x1]]:[[x0,x0,x1,x1]];
+   for(const [p,q,u,w] of S){for(const e of[0,t])V4(m,[pt(p,a,e),pt(u,a,e),pt(w,b,e),pt(q,b,e)],[nn(a),nn(a),nn(b),nn(b)],e?fi:fe,e?.3:.5);
+    m.quad(pt(p,a,0),pt(q,b,0),pt(q,b,t),pt(p,a,t),tg,.45);m.quad(pt(u,a,0),pt(w,b,0),pt(w,b,t),pt(u,a,t),tg,.45)}}
+  for(const a of[-PI/2,PI/2]){const g=a>0?h(a-1e-4):0;for(const [p,q] of g?[[x0,H[0]-g],[H[0]+g,x1]]:[[x0,x1]])m.quad(pt(p,a,0),pt(q,a,0),pt(q,a,t),pt(p,a,t),tg,.45)}};
+ // fila di chiodi sul mezzo anello
+ const chi=(m,x,r,c,n)=>{for(let i=0;i<n;i++){const a=-PI/2+PI*(i+.5)/n,d=[0,Math.sin(a),-Math.cos(a)];m.rivet([x,c+r*d[1],r*d[2]],d,fe,2.6,1.7)}};
+ const pz=(g,off,m,o={})=>P.push(Object.assign({g,off,b:m.map(q=>q.d?buf(q):q)},o));
+
+ // portello (lo stesso della macchina)
+ pz('fumo',[-640,0,0],[bSDR]);
+ // piastra frontale e camera a fumo
+ {const m=nu();nome("piastra frontale della camera a fumo (Dis. 2146914)");const N=48,p=(x,r,a)=>[x,Y0+r*Math.sin(a),-r*Math.cos(a)];
+  for(let i=0;i<N;i++){const a=-PI/2+PI*i/N,b=-PI/2+PI*(i+1)/N;for(const x of[-790,-785])m.quad(p(x,118,a),p(x,118,b),p(x,150,b),p(x,150,a),fe,.5);for(const r of[118,150])m.quad(p(-790,r,a),p(-790,r,b),p(-785,r,b),p(-785,r,a),fe,.5)}
+  for(const a of[-PI/2,PI/2])m.quad(p(-790,118,a),p(-790,150,a),p(-785,150,a),p(-785,118,a),tg,.45);
+  for(let i=0;i<22;i++){const a=-PI/2+PI*(i+.5)/22;m.rivet(p(-790,138,a),[-1,0,0],fe,2.6,1.7)}pz('fumo',[-470,0,0],[m])}
+ {const m=nu();nome("camera a fumo (Dis. 2146914): 1270 mm di diametro, con il foro del camino");semi(m,-785,-478,145,Y0,145,Y0,3,[-629,67]);
+  nome("fila di chiodi fra camera a fumo e corpo della caldaia (numero stimato)");for(const x of[-778,-487])chi(m,x,145,Y0,24);pz('fumo',[-350,0,0],[m])}
+ {const m=nu();cop(m,M,n=>n==='camino');pz('fumo',[-350,170,0],[m],{taglia:true})}
+ {const m=nu();cop(m,M,n=>n.startsWith('scappamento a tubo biforcato'));pz('fumo',[-350,-215,0],[m])}
+ {const m=nu();cop(m,M,(n,d,k)=>n.startsWith('raccordo a T e tubi'));pz('surrC',[-215,0,0],[m])}
+ // piastra tubiera anteriore con i fori
+ {const m=nu();nome("piastra tubiera anteriore, in ferro (Dis. 2146914)");m.cyl([-481,Y0,0],[-476.5,Y0,0],136,136,fe,.5,64);m.cyl([-476.5,Y0,0],[-462,Y0,0],136,136,fe,.5,64,false);m.cyl([-476.5,Y0,0],[-462,Y0,0],132.5,132.5,fi,.4,64,false);
+  for(const [L,r] of FASCIO)for(const [y,z] of L)for(const [a,b] of[[-481.5,-481],[-476.5,-476]])m.cyl([a,y,z],[b,y,z],r,r,nero,0,r>6?14:10);pz('corpoC',[-125,0,0],[m])}
+ // corpo cilindrico: due anelli, quello posteriore sale verso il forno e porta il duomo
+ {const m=nu();nome("corpo cilindrico, anello anteriore (Dis. 2146914): 1250 mm di diametro, lamiera da 14 mm");semi(m,-478,-125,139.5,Y0,139.5,Y0,3.2);
+  nome("corpo cilindrico, anello posteriore conico con il foro del duomo (Dis. 2146914)");semi(m,-125,206,139.5,Y0,146.5,Y0+7,3.2,[150,67]);
+  nome("coprigiunto e chiodature del corpo cilindrico (numero dei chiodi stimato)");semi(m,-134,-116,142.3,Y0,142.7,Y0+.3,2.8);for(const x of[-130,-120])chi(m,x,142.4,Y0,24);chi(m,-471,139.5,Y0,24);chi(m,199,146.3,Y0+6.9,24);pz('corpoC',[0,0,0],[m])}
+ {const m=nu();cop(m,TB,n=>n.startsWith('tubi bollitori'));pz('corpoC',[0,0,0],[m],{fascio:true})}
+ // regolatore e tubo interno del vapore
+ {const m=nu();cop(m,SM,n=>n.startsWith('corpo della valvola aperto'));pz('corpoC',[0,120,0],[m])}
+ // duomo: mezzo cilindro con flangia che segue il corpo cilindrico, coperchio chiodato
+ {const m=nu();nome("duomo del vapore (Dis. 2146914): 730 mm di diametro");const N=44,yb=(r,a)=>{const z=r*Math.cos(a);return 568+Math.sqrt(Math.max(0,146*146-z*z))},p=(r,a,y)=>[150+r*Math.sin(a),y,-r*Math.cos(a)],nn=a=>[Math.sin(a),0,-Math.cos(a)];
+  for(let i=0;i<N;i++){const a=-PI/2+PI*i/N,b=-PI/2+PI*(i+1)/N;for(const [r,c] of[[81.5,fe],[78.2,fi]])V4(m,[p(r,a,yb(r,a)),p(r,b,yb(r,b)),p(r,b,932),p(r,a,932)],[nn(a),nn(b),nn(b),nn(a)],c,.5);
+   m.quad(p(81.5,a,yb(81.5,a)+2),p(81.5,b,yb(81.5,b)+2),p(104,b,yb(104,b)+2),p(104,a,yb(104,a)+2),fe,.5);m.quad(p(78.2,a,yb(78.2,a)-1),p(78.2,b,yb(78.2,b)-1),p(104,b,yb(104,b)-1),p(104,a,yb(104,a)-1),fi,.4);m.quad(p(104,a,yb(104,a)-1),p(104,b,yb(104,b)-1),p(104,b,yb(104,b)+2),p(104,a,yb(104,a)+2),fe,.5);
+   for(const y of[932,936])m.tri([150,y,0],p(84,a,y),p(84,b,y),fe,.5);m.quad(p(84,a,932),p(84,b,932),p(84,b,936),p(84,a,936),fe,.5)}
+  for(const s of[-1,1]){const a=s*PI/2;m.quad(p(78.2,a,yb(78.2,a)),p(81.5,a,yb(81.5,a)),p(81.5,a,932),p(78.2,a,932),tg,.45)}m.quad([66,932,0],[234,932,0],[234,936,0],[66,936,0],tg,.45);
+  for(let i=0;i<14;i++){const a=-PI/2+PI*(i+.5)/14;m.rivet(p(93,a,yb(93,a)+2),[0,1,0],fe,2.6,1.7);m.rivet(p(81.5,a,924),nn(a),fe,2.4,1.5)}pz('corpoC',[0,300,0],[m])}
+ // involucro esterno del forno: cielo tondo r 675 mm, fianchi che si stringono, piastra di gola davanti, piastra posteriore con la bocca
+ {const m=nu(),yc=576,rc=150.7,xo=y=>537+(y-350)*.038,yb=x=>312+(362-312)*(x-206)/(537-206);
+  const prof=e=>{const q=[];for(let i=0;i<=26;i++){const a=PI/2-PI/2*i/26;q.push([yc+(rc-e)*Math.sin(a),-(rc-e)*Math.cos(a),Math.sin(a),-Math.cos(a)])}q.push([500,-(146.5-e),0,-1],[410,-(139.5-e),0,-1],[null,-(139.5-e),0,-1]);return q};
+  nome("involucro esterno del forno (Dis. 2146914): largo 1350 mm in alto e 1250 in basso");const A=prof(0),B=prof(3.6),x0=206;
+  for(const [Q,c] of[[A,fe],[B,fi]])for(let i=0;i<Q.length-1;i++){const a=Q[i],b=Q[i+1],pp=(q,x)=>[x,q[0]===null?yb(x):q[0],q[1]],n=q=>[0,q[2],q[3]],xa=xo(a[0]===null?362:a[0]),xb=xo(b[0]===null?362:b[0]);V4(m,[pp(a,x0),pp(a,xa),pp(b,xb),pp(b,x0)],[n(a),n(a),n(b),n(b)],c,.5)}
+  m.quad([x0,yc+rc,0],[xo(yc+rc),yc+rc,0],[xo(yc+rc),yc+rc-3.6,0],[x0,yc+rc-3.6,0],tg,.45);
+  m.quad([x0,312,-139.5],[537.5,362,-139.5],[537.5,362,-135.9],[x0,312,-135.9],tg,.45);
+  const top=z=>{z=Math.abs(z);return yc+Math.sqrt(Math.max(0,rc*rc-z*z))},K=46,W=z=>z>139.5?500-(z-146.5)*0+(z>146.5?(z-146.5)/(4.2)*76:-(146.5-z)/7*90):null;
+  nome("piastra di gola, davanti, dove si innesta il corpo cilindrico (Dis. 2146914)");
+  const lam=(xf,xb,z0,z1,y00,y01,y10,y11)=>{for(const f of[xf,xb])m.quad([f(y00),y00,-z0],[f(y10),y10,-z0],[f(y11),y11,-z1],[f(y01),y01,-z1],fe,.45);m.quad([xf(y00),y00,-z0],[xb(y00),y00,-z0],[xb(y01),y01,-z1],[xf(y01),y01,-z1],tg,.45);m.quad([xf(y10),y10,-z0],[xb(y10),y10,-z0],[xb(y11),y11,-z1],[xf(y11),y11,-z1],tg,.45)};
+  const taglioC=(xf,xb,a,b)=>m.quad([xf(a),a,0],[xb(a),a,0],[xb(b),b,0],[xf(b),b,0],tg,.45);
+  const gf=()=>206,gb=()=>209.6,cb=z=>Math.sqrt(Math.max(0,146.5*146.5-z*z)),bs=z=>{const w=W(z);return w===null?312:Math.min(w,yc)};
+  for(let i=0;i<K;i++){const z0=rc*i/K,z1=rc*(i+1)/K;lam(gf,gb,z0,z1,Math.min(bs(z0),569.5),Math.min(bs(z1),569.5),Math.max(bs(z0),569.5-cb(z0)),Math.max(bs(z1),569.5-cb(z1)));lam(gf,gb,z0,z1,569.5+cb(z0),569.5+cb(z1),Math.max(569.5+cb(z0),top(z0)),Math.max(569.5+cb(z1),top(z1)))}
+  taglioC(gf,gb,312,423);taglioC(gf,gb,716,top(0));
+  nome("piastra posteriore con la bocca del forno (Dis. 2146914; bocca nella posizione del modello)");
+  const rf=y=>xo(y),rb=y=>xo(y)-3.6,D=SEC.door,ym=(D.y0+D.y1)/2,hh=(D.y1-D.y0)/2,hw=48,bq=z=>{const w=W(z);return w===null?362:Math.max(362,Math.min(w,yc))},do_=z=>z<hw?hh*Math.sqrt(1-z*z/hw/hw):0;
+  for(let i=0;i<K;i++){const z0=rc*i/K,z1=rc*(i+1)/K;if(z0<hw){lam(rf,rb,z0,z1,bq(z0),bq(z1),ym-do_(z0),ym-do_(z1));lam(rf,rb,z0,z1,ym+do_(z0),ym+do_(z1),top(z0),top(z1))}else lam(rf,rb,z0,z1,bq(z0),bq(z1),Math.max(bq(z0),top(z0)),Math.max(bq(z1),top(z1)))}
+  taglioC(rf,rb,362,D.y0);taglioC(rf,rb,D.y1,top(0));
+  nome("tiranti e chiodi sull'involucro del forno (passo stimato)");
+  for(let x=232;x<525;x+=24)for(let y=yb(x)+34;y<560;y+=26){const z=y>500?146.5+(y-500)/76*4.2:139.5+Math.max(0,y-410)/90*7;m.rivet([x,y,-z],[0,0,-1],fe,2.2,1.4);m.cyl([x,y,-z+3.6],[x,y,-z+6],2,2,fi,.5,6)}
+  for(let i=0;i<12;i++){const a=PI/2*(i+.5)/12;m.rivet([214,yc+rc*Math.sin(a),-rc*Math.cos(a)],[0,Math.sin(a),-Math.cos(a)],fe,2.6,1.7)}pz('fornoC',[165,0,0],[m])}
+ // porta del forno (la stessa della cabina)
+ {const m=nu();cop(m,M,n=>n.startsWith('porta del forno'));pz('fornoC',[225,0,0],[m])}
+ // forno in rame con anello e tiranti; larghezza riportata a 1090 mm come nel disegno
+ const rz=q=>{const a=Math.abs(q[2]),b=a<=137.5?a*123/137:123+(a-137)*2.75;q[2]=q[2]<0?-b:b},gr=(d,k)=>d[k+6]<.1&&d[k+8]<.1&&d[k+1]<400;
+ {const m=nu();cop(m,FB,(n,d,k)=>!gr(d,k),rz);nome("fori dei tubi nella piastra tubiera del forno (Dis. 2146914)");for(const [L,r] of FASCIO)for(const [y,z] of L)for(const [a,b] of[[221.4,222],[225,225.5]])m.cyl([a,y,z],[b,y,z],r,r,nero,0,r>6?14:10);
+  nome("tiranti verticali del cielo del forno (Dis. 2146914; lunghezza stimata)");for(let x=240;x<540;x+=18.4*1.33)for(let i=-4;i<=4;i++){const z=i*24.5,y1=576+Math.sqrt(147*147-z*z);m.cyl([x,626,z],[x,y1,z],2.1,2.1,[.42,.44,.47],.7,8);m.cyl([x,626,z],[x,630,z],3.6,3.6,[.42,.44,.47],.6,6)}
+  pz('fornoC',[610,0,0],[m])}
+ {const m=nu();cop(m,FB,(n,d,k)=>gr(d,k),rz);pz('fornoC',[610,-125,0],[m])}
+ pz('fornoC',[610,-205,0],[bASH]);
+ TAGI=T0;REG=rg;CAL.P=P}
+// disegno: lift = quanto sale tutto, perche' il cenerario non finisca sotto il pavimento
+const calOff=o=>[o[0]*ex,(o[1]+260)*ex,o[2]*ex];
+function calScena(){for(const q of CAL.P){const o=calOff(q.off);if(q.taglia)gl.uniform2f(U('cut'),-1,0);for(const b of q.b)draw(b,model(o[0],o[1],o[2]));if(q.taglia)gl.uniform2f(U('cut'),0,0)}}
+const EXC=[
+ ['Portello',[-810,540,40],[-640,0,0],'fumo'],['Piastra frontale',[-790,695,-40],[-470,0,0],'fumo'],['Camera a fumo',[-560,520,-138],[-350,0,0],'fumo'],['Camino',[-629,880,-20],[-350,170,0],'fumo'],['Scappamento con anello del soffiante',[-645,570,15],[-350,-215,0],'fumo'],
+ ['Raccordo a T e tubi del vapore ai cilindri',[-546,605,70],[-215,0,0],'surrC'],
+ ['Piastra tubiera anteriore',[-481,470,75],[-125,0,0],'corpoC'],['213 tubi bollitori da 45 mm',[-250,600,95],[0,0,0],'corpoC'],['Corpo cilindrico',[-300,695,-40],[0,0,0],'corpoC'],['Tubo interno del vapore',[-150,693,-6],[0,120,0],'corpoC'],['Regolatore',[154,905,-4],[0,120,0],'corpoC'],['Duomo',[150,800,-78],[0,300,0],'corpoC'],
+ ["Involucro esterno del forno",[360,700,-60],[165,0,0],'fornoC'],['Porta del forno',[570,440,30],[225,0,0],'fornoC'],['Forno in rame',[380,500,123],[610,0,0],'fornoC'],['Piastra tubiera del forno',[222,560,60],[610,0,0],'fornoC'],['Tiranti del cielo',[380,680,90],[610,0,0],'fornoC'],['Graticola',[370,352,110],[610,-125,0],'fornoC'],['Cenerario',[380,280,95],[610,-205,0],'fornoC']];
 let lamps=true,cab=false,bunk=false,sec=false,tt=0;
 function model(x=0,y=0,z=0,ang=0,flip=1){const c=Math.cos(ang),s=Math.sin(ang);
  // flip=-1: specchia in Z (ruote del lato destro)
 TAGI=TGN("flip=-1: specchia in Z (ruote del lato destro)");
  return new Float32Array([c,s,0,0, -s,c,0,0, 0,0,flip,0, x,y,z,1])}
 // taglio a meta': CUT = meta' in disegno (0 nessuna, -1 destra, 1 sinistra), cx = apertura 0..1, cxT = traguardo
-let CUT=0,cx=0,cxT=0;const cutY=()=>1010*cx;
+let CUT=0,cx=0,cxT=0;const ferma=()=>cxT>0||cx>.001; // il taglio a meta' e' fermo: niente fuoco, vapore, acqua
+const cutY=()=>1010*cx;
 function meta(fn){if(cx<.001){fn();return}for(const s of[-1,1]){CUT=s;gl.uniform2f(U('cut'),s,s>0?cutY():0);fn()}CUT=0;gl.uniform2f(U('cut'),0,0)}
 function draw(o,m){if(CUT>0){m=m.slice();m[13]+=cutY()}if(PICKL)PICKL.push([o,m,CUT]);gl.bindBuffer(gl.ARRAY_BUFFER,o.b);const sz=[3,3,3,1,2];let off=0;
  loc.forEach((l,i)=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,sz[i],gl.FLOAT,false,48,off);off+=sz[i]*4});
@@ -3097,7 +3190,7 @@ TAGI=TGN("trasparenza per gruppi: GHOST[nome]=alfa (1 pieno, 0..1 trasparente, 0
  const GR={forno:[[bFB]],corpo:[[bM]],rivestimenti:[[bR],[bW]],sportelli:[[bHT],[bCL]],telaio:[[bA]],binario:[[bT]],fanali:[[bLm],[bLr]],biellismi:[[bY]],ruote:'w'};
  const OFF={forno:[0,300,0],caldaia:[0,300,0],surr:[-430,300,0],porta:[-330,980,0],corpo:[0,980,0],rivestimenti:[0,980,0],sportelli:[0,1200,0],fanali:[0,980,0],cenerario:[0,-210,0],telaio:[0,0,0],binario:[0,0,0]};
  window.exOff=(g,sd)=>{if(g==='biellismi'||g==='ruote')return[0,0,(sd||1)*520*ex];const o=OFF[g]||[0,0,0];return[o[0]*ex,o[1]*ex,o[2]*ex]};
- const scene=main=>{if(cx>.001&&track)draw(bT,model());meta(()=>scene1(main))};
+ const scene=main=>{if(calV()){calScena();return}if(cx>.001&&track)draw(bT,model());meta(()=>scene1(main))};
   const scene1=(main)=>{const def=[],mo=g=>{const o=exOff(g);return model(o[0],o[1],o[2])};
   const put=(g,b,m)=>{const a=GHOST[g];if(a===undefined||a>=1)draw(b,m);else if(a>0&&main)def.push([a,b,m])};
   put('corpo',bM,mo('corpo'));put('corpo',bWCo,mo('corpo'));put('corpo',bVCO,mo('corpo'));put('corpo',bCYB,mo('corpo'));if(bED.n)put('corpo',bED,mo('corpo'));if(!cab){put('rivestimenti',bR,mo('rivestimenti'));put('rivestimenti',cbAlta?bCBA:bCBB,mo('rivestimenti'));{const o=exOff('rivestimenti'),h=ncDrop();put('rivestimenti',cbAlta?bCCA:bCCB,model(o[0]-h*.239,o[1]-h,o[2]))}if(ncVis()){const n=model(0,0,460*(1-dolce(NC.pos)));draw(bNCF,n);draw(bNCM,n);draw(bNCP,model())}put('sportelli',bHT,mo('sportelli'));put('sportelli',bSDR,mo('porta'));put('sportelli',bCL,mo('sportelli'));if(aqVis())draw(bWCi,model());put('rivestimenti',bW,mo('rivestimenti'))}
@@ -3125,9 +3218,9 @@ TAGI=TGN("trasparenza per gruppi: GHOST[nome]=alfa (1 pieno, 0..1 trasparente, 0
  gl.viewport(0,0,w,h);gl.clearColor(.663,.69,.722,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.uniformMatrix4fv(U('VP'),false,VP);gl.uniform1f(U('depthPass'),0);
  draw(bF,model());scene(true);
- gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);meta(()=>{const o=exOff('corpo');draw(bG,model(o[0],o[1],o[2]))});
- if(sec||imp){gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);if(imp&&!sec)gl.disable(gl.DEPTH_TEST);meta(()=>{const I=model(0,0,0,0,CUT>0?-1:1);if(sec)draw(bSP,I);draw(bPM,I)});gl.enable(gl.DEPTH_TEST)}
- else if(whP.length||AQ.on||elOn){gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);draw(bPM,model())}
+ gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);if(!calV())meta(()=>{const o=exOff('corpo');draw(bG,model(o[0],o[1],o[2]))});
+ if(sec||imp){gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);if(imp&&!sec)gl.disable(gl.DEPTH_TEST);meta(()=>{const I=model(0,0,0,0,CUT>0?-1:1);if(sec&&!ferma())draw(bSP,I);draw(bPM,I)});gl.enable(gl.DEPTH_TEST)}
+ else if(!calV()&&(whP.length||AQ.on||elOn)){gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);draw(bPM,model())}
  impLabels(VP);
  gl.depthMask(true);gl.disable(gl.BLEND)}
 const clamp2=(d,m)=>Math.max(-m,Math.min(m,d));
@@ -3136,7 +3229,7 @@ function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;
  if(Math.abs(ex-exT)>.002){ex+=(exT-ex)*Math.min(1,dt*5);dirty=true}else if(ex!==exT){ex=exT;dirty=true}
  if(Math.abs(REV-REVT)>1e-4){REV+=clamp2(REVT-REV,Math.min(dt*.16,.02));REVN=1;if(!run)motion(th);dirty=true}
  if(run){const nn=nOfRev(REV),dr=Math.max(-1,Math.min(1,nn*3));th+=dt*(sec?1.3:2.2)*dr;motion(th);bY.up();dirty=true;const q=Math.floor(th/1.5708);if(chOn&&chQ!==null&&q!==chQ)chPlay(((q%4)+4)%4);chQ=q}else chQ=null
- if(sec||imp){tt+=dt;dirty=true}
+ if((sec&&!ferma())||imp){tt+=dt;dirty=true}
  if(whOn||whP.length){whT+=dt;if(whOn){whE+=dt*110;while(whE>=1){whE--;whP.push({t:whT-Math.random()*dt,dx:(Math.random()-.5)*8,dy:(Math.random()-.5)*6,dz:(Math.random()-.5)*8,sz:(Math.random()-.5)*26})}}dirty=true}
  if(AQ.on){AQ.t+=dt;aqPasso(dt);dirty=true}
  if(NC.on){ncPasso(dt);dirty=true}
@@ -3265,12 +3358,18 @@ scb.onclick=()=>{if(imp&&!sec){imp=false;elVoce(false);ib.classList.remove('on')
  if(sec){setCab(false);yaw=.12;pit=.06;zoom=1;pan=[0,0];if(!run)rb.onclick()}dirty=true};
 // TAGLIO A META' per il lungo: usa l'interno della Sezione, alza la meta' sinistra sopra la destra. Da Sezione a Taglio e viceversa si passa premendo l'altro pulsante
 const ctb=document.createElement('button');ctb.id='ctb';ctb.textContent='Taglio a metà';scb.after(ctb);
-{const s0=scb.onclick,sg=()=>{ctb.classList.toggle('on',cxT>0);scb.classList.toggle('on',sec&&!cxT)};
- scb.onclick=e=>{if(e&&sec&&cxT){cxT=0;yaw=.12;pit=.06;zoom=1;pan=[0,0]}else{cxT=0;s0()}sg();dirty=true};
- ctb.onclick=()=>{if(sec&&cxT){scb.onclick();yaw=.55;pit=.28;zoom=1;pan=[0,0];return}if(!sec)s0();if(exT>0)document.getElementById('exb').onclick();cxT=1;yaw=.3;pit=.1;zoom=innerWidth<900?1.75:1.5;pan=[0,490];sg();dirty=true}}
+{const s0=scb.onclick,sg=()=>{document.body.classList.toggle('taglio',cxT>0);ctb.classList.toggle('on',cxT>0);scb.classList.toggle('on',sec&&!cxT)};
+ scb.onclick=e=>{if(e&&sec&&cxT){cxT=0;yaw=.12;pit=.06;zoom=1;pan=[0,0];if(!run)rb.onclick()}else{cxT=0;s0()}sg();dirty=true};
+ ctb.onclick=()=>{if(sec&&cxT){scb.onclick();yaw=.55;pit=.28;zoom=1;pan=[0,0];return}if(!sec)s0();if(run)rb.onclick();if(exT>0)document.getElementById('exb').onclick();if(CAL.on)ex=0;cxT=1;yaw=.3;pit=.1;zoom=innerWidth<900?1.75:1.5;pan=[0,490];sg();dirty=true}}
+// ESPLOSO DELLA CALDAIA: stesso movimento dell'esploso della locomotiva, con le sole parti della caldaia. Da un esploso all'altro si passa premendo l'altro pulsante
+const clb=document.createElement('button');clb.id='clb';clb.textContent='Caldaia';document.getElementById('exb').after(clb);
+{const xb=document.getElementById('exb'),x0=xb.onclick,sy=()=>{xb.classList.toggle('on',exT>0&&!CAL.on);clb.classList.toggle('on',exT>0&&CAL.on);exLn=0;dirty=true};
+ xb.onclick=e=>{if(e&&exT>0&&CAL.on){exT=0;ex=0;CAL.on=false}else if(e&&exT===0){ex=CAL.on?0:ex;CAL.on=false}x0();sy()};
+ clb.onclick=()=>{if(exT>0&&CAL.on){x0();yaw=.55;pit=.28;zoom=1;pan=[0,0];sy();return}if(!CAL.P)calBuild();if(exT>0)exT=0;ex=0;CAL.on=true;x0();yaw=-.36;pit=.16;zoom=innerWidth<900?1.55:1.48;pan=innerWidth<900?[-50,280]:[-500,330];sy()};
+ for(const k of['cb','bkb','run','sec'])document.getElementById(k).addEventListener('click',()=>{if(exT>0&&CAL.on){const v=[yaw,pit,zoom,pan];xb.onclick();[yaw,pit,zoom,pan]=v}})}
 const ib=document.getElementById('impb'),ipl=document.getElementById('impl'),ipd=document.getElementById('impd'),ipn=document.getElementById('imp');
 document.getElementById('imph').onclick=()=>ipn.classList.toggle('min');
-function pickImp(S){cxT=0;ctb.classList.remove('on');scb.classList.toggle('on',sec);impS=S;elVoce(S.id=='elettrico');[...ipl.children].forEach(b=>b.classList.toggle('on',b.dataset.id==S.id));
+function pickImp(S){if(exT>0&&CAL.on)document.getElementById('exb').onclick();document.body.classList.remove('taglio');cxT=0;ctb.classList.remove('on');scb.classList.toggle('on',sec);impS=S;elVoce(S.id=='elettrico');[...ipl.children].forEach(b=>b.classList.toggle('on',b.dataset.id==S.id));
  ipd.innerHTML='<p>'+S.desc+'</p><ol>'+S.parts.map(q=>'<li>'+(S.id=='cabina'&&q[0].length<15&&/Caldaia|aria|freno|Riscald/.test(q[0])?'Manometro '+q[0].toLowerCase():q[0])+'</li>').join('')+'</ol>';
  const want=!!S.sec;if(sec!=want){sec=want;scb.classList.toggle('on',sec);document.body.classList.toggle('sec',sec)}
  setCab(!!S.cab);if(window.ghost){for(const k of window.IMPG||[])window.ghost(k,1);window.IMPG=[];if(S.ghost)for(const k in S.ghost){window.ghost(k,S.ghost[k]);window.IMPG.push(k)}}const [y,p,z,T]=S.view;yaw=y;pit=p;zoom=z;pan=S.cab?[0,0]:[T[0]*Math.cos(y)-T[2]*Math.sin(y),T[1]-430];if(!run&&S.id=='vapore')rb.onclick();dirty=true}
@@ -3296,7 +3395,7 @@ TAGI=TGN("MENU A TENDINA: i comandi stanno in un pannello che si apre dalla mani
  const set=o=>{b.classList.toggle('mo',o);mnu.setAttribute('aria-expanded',o)};
  mnu.onclick=e=>{e.stopPropagation();set(!b.classList.contains('mo'))};
  const small=()=>innerWidth<900;
- nav.addEventListener('click',e=>{const t=e.target.closest('button');if(t&&small()&&(t.dataset.v||t.id==='run'||t.id==='cb'||t.id==='bkb'||t.id==='sec'||t.id==='impb'||t.id==='exb'||t.id==='big'))setTimeout(()=>set(false),150)});
+ nav.addEventListener('click',e=>{const t=e.target.closest('button');if(t&&small()&&(t.dataset.v||t.id==='run'||t.id==='cb'||t.id==='bkb'||t.id==='sec'||t.id==='impb'||t.id==='exb'||t.id==='clb'||t.id==='ctb'||t.id==='big'))setTimeout(()=>set(false),150)});
  document.getElementById('c').addEventListener('pointerdown',()=>{if(small())set(false)});
  set(false);
 })();
@@ -3480,7 +3579,7 @@ nav,#mnu{display:none!important}header{display:none}body.noL header{display:bloc
 .az button[data-i]:before{content:attr(data-i);grid-row:1/3;font-size:25px;text-align:center}.az button[data-i]:after{content:attr(data-d);grid-column:2;font-size:11.5px;font-weight:400;opacity:.72;line-height:1.25;margin-top:2px}
 .sb .az #run{background:#b3271e;border-color:#b3271e;color:#fff;padding:15px 10px;font-size:18px}.sb .az #run:hover{background:#c8332a}.sb .az #run.on{background:#e3b04b;border-color:#e3b04b;color:#1b1c1f}
 #sR #imp,#sR #leg{position:static;width:auto;max-width:none;max-height:none;box-shadow:none;background:none;color:#ecebe7;padding:0;font-size:12.5px}#sR #imp{display:block}#sR #imph,#sR #legh{display:none}
-#sR #leg{display:none;margin:8px 2px 0}.sec #sR #leg{display:block!important}#sR #leg.min p{display:flex}.imp.sec #sR #leg{display:none!important}
+#sR #leg{display:none;margin:8px 2px 0}.sec:not(.taglio) #sR #leg{display:block!important}#sR #leg.min p{display:flex}.imp.sec #sR #leg{display:none!important}
 #sR #impl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0}#sR #impl button{font-size:12px;border-radius:8px;padding:9px 6px;border-color:#3a3c41;background:#292b2f;color:#ecebe7}#sR #impl button:hover{background:#35373c}body:not(.imp) #impd{display:none}.imp #sR #impl button.on{background:#e3b04b;border-color:#e3b04b;color:#1b1c1f}
 #impd{margin:9px 2px 0}#sR #impx{margin-top:9px}body:not(.imp) #sR #impx{display:none}body.noG.sec #sR #leg{display:none!important}
 #sL #trp{position:static!important;transform:none!important;background:none!important;box-shadow:none!important;padding:6px 0 0!important}#sL #trp button{color:#ecebe7!important;background:#292b2f!important;border-color:#3a3c41!important}
@@ -3503,7 +3602,7 @@ const L=E('aside','sb'),R=E('aside','sb');L.id='sL';R.id='sR';L.setAttribute('ar
 B.append(L,R);
 const G=(P,t,c,L2)=>{P.append(E('h3','',t));const g=E('div',c);L2.forEach(e=>{if(typeof e==='string')e=$(e);if(e)g.append(e)});P.append(g);return g};
 V[1].textContent='Sinistra';V[2].textContent='Destra';G(L,'Punto di vista','gr t',V);
-G(L,'Guarda dentro','gr',['cb','bkb','sec','ctb','exb','trb']);L.append($('trp'));
+G(L,'Guarda dentro','gr',['cb','bkb','sec','trb']);L.append($('trp'));$('exb').textContent='Locomotiva';$('ctb').textContent='A metà';G(L,'Esploso','gr t',['exb','clb','ctb']);
 $('htb').textContent='Tetto';$('sdb').textContent='Camera a fumo';$('lidb').textContent='Carbonaia';$('vnb').textContent='Vano carbone';G(L,'Apri e chiudi','gr',['htb','sdb','lidb','vnb']);
 $('vmb').textContent='Vomere';G(L,'Allestimento','gr',['lmp','elr','cbalt','vmb','trk']);
 const lu=$('lum').parentElement;lu.classList.add('w');G(L,'Schermo','gr',['big','hqb',lu]);
