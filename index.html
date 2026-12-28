@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Locomotiva FS 875.110 in 3D</title>
+<script>if(new URLSearchParams(location.search).has('amici'))document.documentElement.classList.add('amici')</script>
+<style>/* link per gli amici (indirizzo con ?amici): senza Nota, Nome e Modifica */
+.amici #annb,.amici #pkb,.amici #edb{display:none!important}
+</style>
 <meta name="claude:search" content="Modello 3D interattivo della locotender a vapore FS 875.110, ricavato da fotografie di un modellino. Si ruota, si ingrandisce e si mettono in moto ruote e bielle. Viste laterali, frontale, posteriore e dall'alto, e una sezione longitudinale animata che mostra fuoco, gas caldi, acqua, vapore e stantuffo in movimento.">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#a9b0b8;font-family:system-ui,sans-serif;color:#1d1e20}
@@ -316,7 +320,7 @@ TAGI=TGN("sala portante: boccola interna (il telaio con l'arco sopra la ruota e'
 for(const s of[-1,1]){const zz=(a,b)=>[Math.min(s*a,s*b),Math.max(s*a,s*b)];
  M.box(-722,-672,80,140,...zz(100,128),C.dk,.5);M.cyl([-697,107,s*126],[-697,107,s*131],14,14,C.dk,.6,16);
  for(const y of[92,128])for(const x of[-714,-680])M.cyl([x,y,s*128],[x,y,s*130],2.6,2.6,C.steel,.8,6)}
-M.box(-440,790,90,200,-70,70,C.blk); M.box(-100,0,200,280,-96,96,C.dk);
+/* fra i longheroni il disegno e' vuoto: tolto un blocco pieno che nascondeva assi e freno */ M.box(-100,0,200,280,-96,96,C.dk);
 M.box(-572,900,255,285,-96,96,C.dk);// davanti a x -572 fra i longheroni c'e' il serbatoio dell'aria: li' il blocco pieno lo attraversava e chiudeva il foro ovale
 // traverse, respingenti e corrimano posteriore: ricostruiti in quote finali dopo la mesh 'axles' (cercare 'TESTATE')
 TAGI=TGN("traverse, respingenti e corrimano posteriore: ricostruiti in quote finali dopo la mesh 'axles' (cercare 'TESTATE')");
@@ -2066,7 +2070,7 @@ TAGI=TGN("MASSA DEL TELAIO TRA LE LAMIERE (Dis. 522103/522094/522082: sezioni de
 // angolari di bordo sotto la cassa, ceppi del freno con pendini e albero del freno davanti a ogni ruota accoppiata. Quote e posizione dei ceppi: stima dalle foto 875.039/880.001
 TAGI=TGN("angolari di bordo sotto la cassa, ceppi del freno con pendini e albero del freno davanti a ogni ruota accoppiata. Quote e posizion");
 {const dkx=[.12,.12,.13],bk=[.16,.15,.15];
- for(const x of[-300,5,440,800]){axles.box(x-3,x+3,150,236,-96,96,dkx,.5);for(const y of[150,228])axles.box(x-17,x+17,y,y+8,-96,96,dkx,.5);
+ for(const x of[-300,5,800]){axles.box(x-3,x+3,150,236,-96,96,dkx,.5);for(const y of[150,228])axles.box(x-17,x+17,y,y+8,-96,96,dkx,.5);
   for(const sd of[-1,1]){axles.box(x-20,x+20,146,240,Math.min(sd*92,sd*96),Math.max(sd*92,sd*96),dkx,.5);for(const y of[160,175,215,228])axles.cyl([x-12,y,sd*96],[x-12,y,sd*100],2.4,2.4,C.steel,.8,6),axles.cyl([x+12,y,sd*96],[x+12,y,sd*100],2.4,2.4,C.steel,.8,6)}}
  for(const sd of[-1,1]){const zz=(a,b)=>[Math.min(sd*a,sd*b),Math.max(sd*a,sd*b)];
   // angolare di bordo interno sotto la cassa e sotto il fondo del forno
@@ -2075,19 +2079,18 @@ TAGI=TGN("angolari di bordo sotto la cassa, ceppi del freno con pendini e albero
   // con testa porta-ceppo, pendino fissato a una staffa sul longherone e tiranti orizzontali fra le teste; leva trasversale dietro la terza sala tirata dal cilindro del freno
   {const th0=Math.asin((RD-RL)/RD),hy=RD-190*Math.sin(th0),H=[];
    // sala posteriore: ceppo DIETRO la ruota (foto 875.039, indicazione dell'utente); le altre due davanti
-   // foto 875.039 (foto_20): il ceppo posteriore e' basso e lungo, da ~20 a ~57 gradi sotto l'orizzontale, con il pendino quasi verticale
-   for(const x of AX){const sg=x==AX[2]?1:-1,rv=P=>sg>0?P.slice().reverse():P,tc=sg>0?.672:th0,dc=sg>0?.32:.2,dp=sg>0?.28:.11,nn=sg>0?12:6;
+   // Dis. 528491 (vista laterale): il ceppo posteriore va da ~5 a ~33 gradi sotto l'orizzontale, perno del pendino a x 870 y 104, barra trasversale piatta a x 866 y 78 (dalla foto_20 era stato messo troppo in basso)
+   for(const x of AX){const sg=x==AX[2]?1:-1,rv=P=>sg>0?P.slice().reverse():P,tc=sg>0?.33:th0,dc=sg>0?.25:.2,dp=sg>0?.28:.11,nn=sg>0?12:6;
     // sala posteriore (foto 875.039, foto_20): ceppo grosso e porta-ceppo fuso con due costole, orecchia del pendino a meta' e orecchia del tirante in basso, pendino dritto e verticale
     if(sg>0){const P=(r,a)=>[x+r*Math.cos(a),RD-r*Math.sin(a)],ar=(r0,r1,a0,a1,n)=>{const o=[];for(let i=0;i<=n;i++)o.push(P(r1,a0+(a1-a0)*i/n));for(let i=n;i>=0;i--)o.push(P(r0,a0+(a1-a0)*i/n));return rv(o)};
-     axles.prism(ar(170,185,.36,1.0,14),...zz(139,161),bk,.5);
-     axles.prism(ar(185,193,.42,.94,12),...zz(136,164),dkx,.5);
-     for(const zc of[137.5,162.5])axles.prism(ar(193,197,.46,.9,10),...zz(zc-1.5,zc+1.5),dkx,.5);
-     const E1=P(199,.62),E2=P(197,.92);
-     for(const E of[E1,E2]){axles.cyl([E[0],E[1],sd*126],[E[0],E[1],sd*162],7,7,dkx,.5,14);axles.cyl([E[0],E[1],sd*122],[E[0],E[1],sd*166],2.8,2.8,C.steel,.8,8);axles.cyl([E[0],E[1],sd*164],[E[0],E[1],sd*169],4.4,4.4,C.steel,.8,6)}
+     axles.prism(ar(170,185,.08,.58,14),...zz(139,161),bk,.5);
+     axles.prism(ar(185,193,.12,.54,12),...zz(136,164),dkx,.5);
+     for(const zc of[137.5,162.5])axles.prism(ar(193,197,.16,.4,10),...zz(zc-1.5,zc+1.5),dkx,.5);
+     const E1=P(195,.335),E2=P(201,.46);
+     for(const E of[E1]){axles.cyl([E[0],E[1],sd*126],[E[0],E[1],sd*162],7,7,dkx,.5,14);axles.cyl([E[0],E[1],sd*122],[E[0],E[1],sd*166],2.8,2.8,C.steel,.8,8);axles.cyl([E[0],E[1],sd*164],[E[0],E[1],sd*169],4.4,4.4,C.steel,.8,6)}
      axles.box(E1[0]-4.5,E1[0]+4.5,E1[1],240,...zz(120,128),dkx,.5);
      axles.box(E1[0]-7,E1[0]+7,232,248,...zz(96,128),dkx,.5);axles.cyl([E1[0],240,sd*94],[E1[0],240,sd*130],3.2,3.2,C.steel,.8,8);
-     // asta trasversale bassa fra le orecchie in fondo ai due porta-ceppi posteriori, dietro le ruote sotto la trave (foto 875.039 da dietro, indicazione dell'utente); spessore stimato
-     if(sd>0)axles.cyl([E2[0],E2[1],-163],[E2[0],E2[1],163],3.2,3.2,dkx,.5,10);
+     // la barra trasversale fra i due ceppi e' piatta (Dis. 528491): vedi FRN
      H.push(E2);continue}
     const arc=(r,a0,a1,n)=>{const o=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;o.push([x+sg*r*Math.cos(a),RD-r*Math.sin(a)])}return o};
     axles.prism(rv([...arc(182,tc-dc,tc+dc,nn),...arc(171,tc+dc,tc-dc,nn)]),...zz(139,161),bk,.5);
@@ -2098,16 +2101,45 @@ TAGI=TGN("angolari di bordo sotto la cassa, ceppi del freno con pendini e albero
     axles.prism(rv([[T[0]-nx,T[1]-ny],[h[0]-nx,h[1]-ny],[h[0]+nx,h[1]+ny],[T[0]+nx,T[1]+ny]]),...zz(112,118),dkx,.5);
     axles.box(T[0]-7,T[0]+7,232,248,...zz(96,120),dkx,.5);axles.cyl([T[0],240,sd*94],[T[0],240,sd*122],3.2,3.2,C.steel,.8,8);
     axles.cyl([h[0],h[1],sd*108],[h[0],h[1],sd*132],3,3,C.steel,.8,8)}
-   // tiranti orizzontali fra le teste dei ceppi
-   for(let k=0;k<2;k++)axles.cyl([H[k][0],H[k][1],sd*126],[H[k+1][0],H[k+1][1],sd*126],2.6,2.6,dkx,.5,8);
-   // leva dalla leva trasversale al tirante fra il ceppo centrale e quello posteriore (che ora e' dietro la ruota: un tirante diretto attraverserebbe la boccola)
-   {const a=[470,205],b=[520,H[1][1]+(H[2][1]-H[1][1])*(520-H[1][0])/(H[2][0]-H[1][0])],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy),nx=-dy/l*3,ny=dx/l*3;
-    axles.prism([[a[0]-nx,a[1]-ny],[b[0]-nx,b[1]-ny],[b[0]+nx,b[1]+ny],[a[0]+nx,a[1]+ny]],...zz(120,126),dkx,.5)}}}
- // cilindro del freno (stimato) fra i longheroni, davanti alla traversa, con stelo sulla leva trasversale
-TAGI=TGN("cilindro del freno (stimato) fra i longheroni, davanti alla traversa, con stelo sulla leva trasversale");
- axles.cyl([325,205,0],[425,205,0],27,27,[.2,.2,.21],.5,20);axles.cyl([321,205,0],[329,205,0],30,30,dkx,.5,20);axles.cyl([421,205,0],[429,205,0],30,30,dkx,.5,20);
- axles.cyl([429,205,0],[466,205,0],4,4,C.steel,.85,8);axles.box(462,478,196,214,-12,12,dkx,.5);axles.cyl([470,205,-124],[470,205,124],4.2,4.2,dkx,.5,10);
- for(const sd of[-1,1])axles.box(466,474,198,212,Math.min(sd*92,sd*128),Math.max(sd*92,sd*128),dkx,.5)}
+   // tiranti e traverse: vedi il gruppo del freno qui sotto
+   }}}
+const FRN=new Mesh();// GRUPPO DEL FRENO (Dis. 528491, vista laterale, vista da dietro e pianta; stesso gruppo nel Dis. 568863 della 880): quote finali, x=686-(px-1385)*.3535, y=168+(2910-py)*.3535
+ {const dkx=[.12,.12,.13],cy=[.2,.2,.21],T0=TAGI,R0=REG;
+ NUOVO(FRN,()=>{const X=(a,b,r,c=dkx,n=24,s=.5)=>FRN.cyl(a,b,r,r,c,s,n);
+  TAGI=TGN("lamiera orizzontale fra i longheroni che regge cilindro e serbatoio ausiliario del freno (Dis. 528491)");
+  FRN.box(318,481,178.5,180.5,-130,130,dkx,.5);
+  for(const sd of[-1,1])for(const [a,b,xs] of[[468,564,[556,528,500,473]],[277,424,[416,389,364,338,312,285]]]){FRN.box(a,b,180.5,199,Math.min(sd*128,sd*130.5),Math.max(sd*128,sd*130.5),dkx,.5);FRN.box(a,b,178.5,181,Math.min(sd*116,sd*130),Math.max(sd*116,sd*130),dkx,.5);for(const x of xs)X([x,190,sd*126.3],[x,190,sd*128.2],2.3,dkx,10)}
+  TAGI=TGN("cilindro del freno da 13 pollici (Dis. 528491), orizzontale, con coperchio a razze verso la cabina");
+  X([401,135,0],[449,135,0],34,cy,40);X([401,135,0],[409,135,0],36.5,cy,40);X([443,135,0],[447,135,0],43,cy,44);X([447.6,135,0],[451,135,0],43,cy,44);X([398.5,135,0],[401.5,135,0],22,cy,32);
+  FRN.cyl([451,135,0],[475,135,0],20,17,cy,.5,32);X([475,135,0],[477,135,0],12,dkx,24);
+  for(const [a,b] of[[2,33],[33,2]])for(const s of[-1,1]){if(a<b)FRN.box(451,461,135+(s>0?17:-b),135+(s>0?b:-17),-a,a,cy,.5);else FRN.box(451,461,133,137,s>0?17:-a,s>0?a:-17,cy,.5)}
+  for(let k=0;k<10;k++){const a=(k+.5)*Math.PI/5,p=[135+38.7*Math.sin(a),38.7*Math.cos(a)];X([440.5,p[0],p[1]],[453.4,p[0],p[1]],2.2,C.steel,6,.8)}
+  for(const z of[-22,22])FRN.box(401,447,166,178.6,z-3,z+3,dkx,.5);
+  TAGI=TGN("serbatoio ausiliario del freno (Dis. 528491), di traverso davanti al cilindro, appeso con due fasce");
+  X([364,135,-31],[364,135,120],34.5,cy,40);for(const [a,b] of[[-31,-34],[120,123]])FRN.cyl([364,135,a],[364,135,b],34.5,31,cy,.5,40);
+  for(const z of[-12,94]){X([364,135,z-4],[364,135,z+4],36,dkx,40);for(const s of[-1,1]){FRN.box(364+s*35.5-1.5,364+s*35.5+1.5,140,178.6,z-4,z+4,dkx,.5);FRN.box(364+Math.min(s*35,s*48),364+Math.max(s*35,s*48),176,178.6,z-4,z+4,dkx,.5);X([364+s*42.5,172,z],[364+s*42.5,176.5,z],3,C.steel,6,.8)}}
+  TAGI=TGN("tripla valvola del freno (Dis. 528491), attaccata alla testa del serbatoio ausiliario");
+  {const z=-50,m=[.3,.3,.31];X([364,135,-34],[364,135,-40],9,m,24);X([364,125,z],[364,146,z],10.5,m,28);FRN.cyl([364,146,z],[364,151,z],10.5,5,m,.6,28);X([364,151,z],[364,155,z],3.2,C.brass,6,.8);X([364,115,z],[364,125,z],16,m,28);X([364,119.4,z],[364,120.6,z],16.6,dkx,28);X([364,99,z],[364,115,z],10.5,m,28);FRN.cyl([364,95,z],[364,99,z],5,10.5,m,.6,28);X([364,91,z],[364,95,z],3.2,C.brass,6,.8);
+   for(let k=0;k<4;k++){const a=k*Math.PI/2+.785;X([364+13.6*Math.cos(a),112.5,z+13.6*Math.sin(a)],[364+13.6*Math.cos(a),127.5,z+13.6*Math.sin(a)],1.6,C.steel,6,.8)}}
+  TAGI=TGN("tubi della tripla valvola: aria dalla condotta generale e aria al cilindro del freno (percorso stimato)");
+  FRN.sweep(smooth([[371,137,-57],[378,137,-62],[392,137,-62],[405,137,-56],[414,136,-46],[417,135,-33]],6),2.6,C.blk,.5,14);
+  FRN.sweep(smooth([[364,104,-58],[366,103,-72],[378,104,-90],[404,112,-100],[430,135,-105],[442,165,-106],[445,186,-111],[446,192,-135],[448,206,-152],[454,265,-155],[464,300,-160],[480,316,-178],[500,318,-205],[513,318,-220]],7),3.6,C.blk,.5,16);
+  X([445.8,191.5,-131],[446,192,-136],7,C.dk,24);
+  TAGI=TGN("traversa di comando e tiranti del freno con manicotti a vite per la regolazione (Dis. 528491)");
+  X([475,135,0],[513,135,0],4.5,C.steel,20,.85);
+  // leva centrale fra lo stelo e la traversa, poi traversa fra i due tiranti
+  for(const z of[-7,7])FRN.box(508,522,80,142,z-2.5,z+2.5,dkx,.5);X([515,135,-12],[515,135,12],4,C.steel,16,.8);
+  FRN.box(510,530,75,99,-104,104,dkx,.5);
+  const tir=(P,Q,a,b,r)=>{const L=k=>P.map((v,i)=>v+(Q[i]-v)*k);X(P,Q,r,dkx,14);X(L(a),L(b),r*2.15,dkx,20);for(const k of[a,b]){const s=k==a?1:-1,e=s*4/Math.hypot(...P.map((v,i)=>v-Q[i]));X(L(k-e),L(k+e*.6),r*2.7,dkx,6)}};
+  const occ=(p,z,h=4)=>{X([p[0],p[1],z-h],[p[0],p[1],z+h],6.2,dkx,20);X([p[0],p[1],z-h-2.5],[p[0],p[1],z+h+2.5],2.8,C.steel,10,.8)};
+  const xa=AX[0]-177,xb=AX[1]-177,yh=99,xr=866,yr=78;
+  for(const sd of[-1,1]){const z=sd*88;
+   FRN.box(516,528,49,78,Math.min(z-3,z+3),Math.max(z-3,z+3),dkx,.5);
+   tir([510,87,z],[xb,yh,z],.075,.19,3.4);tir([xb,yh,z],[xa,yh,z],.42,.55,3);tir([522,55,z],[xr-20,yr-1,z],.11,.31,3.4);for(const s of[-1,1])FRN.box(xr-22,xr+8,yr+(s>0?4.2:-6.8),yr+(s>0?6.8:-4.2),z-6,z+6,dkx,.5);FRN.box(xr-24,xr-19,yr-6.8,yr+6.8,z-6,z+6,dkx,.5);X([xr,yr-9,z],[xr,yr+9,z],2.6,C.steel,10,.8);
+   occ([522,55],z,5);occ([xb,yh],z,5);occ([xa,yh],z,5)}
+  FRN.box(xr-13,xr+14,yr-4.2,yr+4.2,-184,184,dkx,.5);
+  for(const [x,z] of[[xa,139],[xb,150]])X([x,yh,-z],[x,yh,z],4.2,dkx,16);
+ });TAGI=T0;REG=R0}
 const DYNR=new Mesh(),DYNL=new Mesh(),XR=new Mesh();DYNR.f=DYNL.f=XR.f=RDYN;let DYN=DYNR;
 const rod=(a,b,w,z,c,s=.85,w2=w)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;
  DYN.prism([[a[0]-nx*w,a[1]-ny*w],[b[0]-nx*w2,b[1]-ny*w2],[b[0]+nx*w2,b[1]+ny*w2],[a[0]+nx*w,a[1]+ny*w]],z-3,z+3,c,s);
@@ -2530,8 +2562,8 @@ const Wf=p=>{if(p[3]==='q'){const q=p.slice(0,3);q.q=true;return q}if(p[3]==='f'
 const LUCE=[1,.82,.2],STEAM=[1,.96,.88],AIR=[.45,.72,1],WATER=[.25,.55,1],SAND=[.95,.78,.42];
 const IMP=[
  {id:'freno',name:'Freno ad aria',view:[.35,.05,.85,[0,170,0]],ghost:{ruote:.12,biellismi:.12,telaio:.3},
-  desc:'Freno automatico Westinghouse ad aria compressa. Il vapore della caldaia aziona il compressore sulla fiancata sinistra, che manda l\'aria nel serbatoio principale. Dal rubinetto del freno in cabina il macchinista regola la pressione nella condotta generale, che corre lungo il telaio fino alle accoppiature di testa e frena anche le carrozze. Nel cilindro del freno l\'aria spinge lo stantuffo: lo stelo tira la leva trasversale, che per mezzo di tiranti preme i ceppi sui cerchioni davanti alle tre ruote accoppiate. Le ruote sono rese trasparenti per far vedere i ceppi. Posizione e forma di cilindro e tiranteria sono stimate.',
-  parts:[['Compressore a vapore Westinghouse',[-691,566,226,'q']],['Vapore dalla cabina al compressore',[-300,632,156,'q']],['Scarico del vapore nella camera a fumo',[-632,570,176,'q']],['Mandata dell\'aria compressa',[-632,430,172,'q']],['Serbatoio principale dell\'aria',[-646,320,0]],['Condotta generale del freno',[-300,346,-250,'q']],['Accoppiatura del freno anteriore',[-800,180,-184]],['Rubinetto del freno del macchinista',[597,680,-190,'q']],['Ceppi del freno (stimati)',[AX[1]-177,99,150,'f']],['Pendini e tiranti dei ceppi (stimati)',[AX[1]-120,99,126,'f']],['Cilindro del freno (stimato)',[375,205,0,'f']],['Leva trasversale (stimata)',[470,205,60,'f']]],
+  desc:'Freno automatico Westinghouse ad aria compressa. Il vapore della caldaia aziona il compressore sulla fiancata sinistra, che manda l\'aria nel serbatoio principale. Dal rubinetto del freno in cabina il macchinista regola la pressione nella condotta generale, che corre lungo il telaio fino alle accoppiature di testa e frena anche le carrozze. Una parte dell\'aria resta pronta nel serbatoio ausiliario. Quando il macchinista abbassa la pressione nella condotta, la tripla valvola manda quell\'aria nel cilindro del freno: lo stantuffo spinge lo stelo, e leva, traversa e tiranti premono i ceppi sui cerchioni delle tre ruote accoppiate. I manicotti a vite regolano la lunghezza dei tiranti. Ruote e telaio sono resi trasparenti per far vedere il gruppo. Cilindro, serbatoio ausiliario e valvola sono presi dal Dis. 528491; tubi della valvola, leva centrale e attacchi dei tiranti sono stimati.',
+  parts:[['Compressore a vapore Westinghouse',[-691,566,226,'q']],['Vapore dalla cabina al compressore',[-300,632,156,'q']],['Scarico del vapore nella camera a fumo',[-632,570,176,'q']],['Mandata dell\'aria compressa',[-632,430,172,'q']],['Serbatoio principale dell\'aria',[-646,320,0]],['Condotta generale del freno',[-300,346,-250,'q']],['Accoppiatura del freno anteriore',[-800,180,-184]],['Rubinetto del freno del macchinista',[597,680,-190,'q']],['Ceppi del freno (stimati)',[AX[1]-177,99,150,'f']],['Tiranti con manicotto a vite',[446,88,88,'f']],['Cilindro del freno da 13"',[425,160,20,'f']],['Serbatoio ausiliario',[364,150,90,'f']],['Tripla valvola',[364,110,-60,'f']],['Traversa di comando',[520,87,60,'f']]],
   flows:[[STEAM,26,[[384,714,-22,'q'],[351,715,-28,'q'],[325,725,-9,'q'],[291,724,18,'q'],[259,708,64,'q'],[226,681,102,'q'],[195,659,130,'q'],[154,636,149,'q'],[110,635,149,'q'],[-280,632,150,'q'],[-540,632,150,'q'],[-640,632,146.5,'q'],[-700,632,146.5,'q'],[-724,630,147.5,'q'],[-740,622,152,'q'],[-746,606,161,'q'],[-746,588,169,'q'],[-742,574,175,'q'],[-734,568,178,'q'],[-700,568,190,'q']]],
     [STEAM,8,[[-680,570,184,'q'],[-657,570,178,'q'],[-644,570,178,'q'],[-635,570,175,'q'],[-630,570,167,'q'],[-629,570,130,'q'],[-629,600,60,'q']]],
     [AIR,18,[[-691,465,193,'q'],[-657,465,178,'q'],[-645,465,178,'q'],[-636,462,177,'q'],[-632,452,174,'q'],[-632,420,167.5,'q'],[-632,350,167,'q'],[-634,330,164,'q'],[-640,315,156,'q'],[-646,309,146,'q'],[-646,309,0,'q']]],
@@ -2539,7 +2571,9 @@ const IMP=[
    [AIR,34,[[597,656,-201,'q'],[597,640,-218,'q'],[596,610,-245,'q'],[591,540,-243,'q'],[571,440,-213,'q'],[558,340,-199,'q'],[557,318,-194,'q']]],
    [AIR,40,[[557,318,-194,'q'],[526,318,-206,'q'],[500,318,-235,'q'],[478,329,-246.8,'q'],[456,344.5,-248.6,'q'],[122,346,-248.6,'q'],[84,351.5,-240,'q'],[56,359.6,-226.6,'q'],[-82,359.8,-226.5,'q'],[-112,351.5,-240,'q'],[-150,346,-248.6,'q'],[-575,346,-248.6,'q'],[-624,340,-248.2,'q'],[-668,311,-244.5,'q'],[-735,253,-238.5,'q'],[-768,224.5,-235,'q'],[-806,206.6,-220.8,'q']]],
     [AIR,20,[[56,359.6,-226.6,'q'],[56,339,-205,'q'],[56,322,-174,'q'],[56,322,174,'q'],[56,339,205,'q'],[49,359.6,224,'q'],[-82,359.8,226.5,'q'],[-112,351.5,240,'q'],[-150,346,248.6,'q'],[-575,346,248.6,'q'],[-624,340,248.2,'q'],[-668,311,244.5,'q'],[-735,253,238.5,'q'],[-768,224.5,235,'q'],[-806,206.6,220.8,'q']]],
-    [AIR,10,[[557,318,-194,'q'],[772,318.5,-193,'q'],[786,319.5,-187,'q'],[794.5,320,-169,'q'],[815,300,-168.5,'q'],[841,272,-168.5,'q'],[859,232,-168,'q'],[862,196,-160,'q'],[950,186,-159.5,'q']]]]},
+    [AIR,10,[[557,318,-194,'q'],[772,318.5,-193,'q'],[786,319.5,-187,'q'],[794.5,320,-169,'q'],[815,300,-168.5,'q'],[841,272,-168.5,'q'],[859,232,-168,'q'],[862,196,-160,'q'],[950,186,-159.5,'q']]],
+     [AIR,10,[[513,318,-220,'f'],[507,318,-190,'f'],[480,316,-178,'f'],[464,300,-160,'f'],[454,265,-155,'f'],[448,206,-152,'f'],[446,192,-135,'f'],[445,186,-111,'f'],[442,165,-106,'f'],[430,135,-105,'f'],[404,112,-100,'f'],[378,104,-90,'f'],[364,106,-58,'f'],[364,135,-50,'f'],[364,135,-34,'f'],[364,135,110,'f']]],
+     [AIR,5,[[364,137,-50,'f'],[378,137,-62,'f'],[405,137,-56,'f'],[417,135,-33,'f'],[422,135,0,'f']]]]},
  {id:'acqua',name:'Alimentazione acqua',view:[.42,.14,1.05,[0,330,120]],
   desc:'L\'acqua delle casse laterali (6 m³) scende agli iniettori sotto la cabina. Il vapore, aperto dal volantino rosso in cabina, attraversa l\'iniettore e trascina l\'acqua dentro la caldaia, vincendo la sua pressione. L\'acqua entra dalla valvola di ritegno sul fianco della caldaia, davanti alle casse. Gli indicatori di livello in cabina mostrano quanta acqua c\'è sopra il cielo del forno.',
   parts:[['Cassa dell\'acqua',[150,470,229]],['Iniettore',[620,92,249,'q']],['Presa del vapore per l\'iniettore',[590,760,47,'q']],['Tubo di mandata in caldaia',[-437,450,126,'f']],['Valvola di ritegno',[-415,524,126,'f']],['Indicatore di livello',[576,655,52,'q']]],
@@ -2977,7 +3011,7 @@ function ncAvvia(){const N=NC;if(N.go){N.go=false;return}
  if(!N.on){N.on=true;N.lid0=lidT;N.pos=0;N.d=0;N.v=0;N.k0=N.k1=0;ncFisso();bNCF.up();bNCP.up();vista([.66,.3,1.42,[900,330,760]])}
  if(N.liv>=1)N.liv=.15;N.l0=N.liv;N.n=Math.min(N.RIGHE-1,Math.round((N.liv-.15)/.85*N.RIGHE));N.dn=Math.ceil(N.d/N.SP)*N.SP;if(N.k0>=N.k1)N.k0=N.k1=Math.round(N.dn/N.SP);N.go=true;document.body.classList.remove('mo');document.getElementById('mnu').setAttribute('aria-expanded','false');ncTesto();dirty=true}
 function buf(m,dyn){const b=gl.createBuffer();const o={b,n:0,up(){gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.d),dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);o.n=m.d.length/12}};o.mesh=m;o.up();return o}
-const bG=buf(GL),bR=buf(RR),bW=buf(RW),bF=buf(FL),bLm=buf(LM),bLr=buf(LR),bM=buf(M),bCYB=buf(CYB),bED=buf(ED,true),bT=buf(TR),bD=buf(WD),bL=buf(WL),bA=buf(axles),bFB=buf(FB),bASH=buf(ASH);motion(0);const bHT=buf(HT,true),bSDR=buf(SDR,true),bCL=buf(CL,true),bWCo=buf(WCo,true),bVCO=buf(VCO,true),bWCi=buf(WCi,true),bVom=buf(VOM),bCBB=buf(CBB),bCCB=buf(CCB),bCCA=buf(CCA),bNCF=buf(NCF,true),bNCM=buf(NCM,true),bNCP=buf(NCP,true),bCBA=buf(CBA),bEL=buf(EL),bELR=buf(ELR),bELL=buf(ELL),bELLR=buf(ELLR),bYL=buf(DYNL,true),bYR=buf(DYNR,true),bXR=buf(XR,true),bY={up(){bYL.up();bYR.up();bXR.up()}},bSM=buf(SM),bSP=buf(SP),bSD=buf(SD,true),bPM=buf(PM,true);
+const bG=buf(GL),bR=buf(RR),bW=buf(RW),bF=buf(FL),bLm=buf(LM),bLr=buf(LR),bM=buf(M),bCYB=buf(CYB),bED=buf(ED,true),bT=buf(TR),bD=buf(WD),bL=buf(WL),bA=buf(axles),bFRN=buf(FRN),bFB=buf(FB),bASH=buf(ASH);motion(0);const bHT=buf(HT,true),bSDR=buf(SDR,true),bCL=buf(CL,true),bWCo=buf(WCo,true),bVCO=buf(VCO,true),bWCi=buf(WCi,true),bVom=buf(VOM),bCBB=buf(CBB),bCCB=buf(CCB),bCCA=buf(CCA),bNCF=buf(NCF,true),bNCM=buf(NCM,true),bNCP=buf(NCP,true),bCBA=buf(CBA),bEL=buf(EL),bELR=buf(ELR),bELL=buf(ELL),bELLR=buf(ELLR),bYL=buf(DYNL,true),bYR=buf(DYNR,true),bXR=buf(XR,true),bY={up(){bYL.up();bYR.up();bXR.up()}},bSM=buf(SM),bSP=buf(SP),bSD=buf(SD,true),bPM=buf(PM,true);
 const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);
 gl.generateMipmap(gl.TEXTURE_2D);
 // mappa delle ombre
@@ -3048,7 +3082,7 @@ TAGI=TGN("trasparenza per gruppi: GHOST[nome]=alfa (1 pieno, 0..1 trasparente, 0
  const scene=(main)=>{const def=[],mo=g=>{const o=exOff(g);return model(o[0],o[1],o[2])};
   const put=(g,b,m)=>{const a=GHOST[g];if(a===undefined||a>=1)draw(b,m);else if(a>0&&main)def.push([a,b,m])};
   put('corpo',bM,mo('corpo'));put('corpo',bWCo,mo('corpo'));put('corpo',bVCO,mo('corpo'));put('corpo',bCYB,mo('corpo'));if(bED.n)put('corpo',bED,mo('corpo'));if(!cab){put('rivestimenti',bR,mo('rivestimenti'));put('rivestimenti',cbAlta?bCBA:bCBB,mo('rivestimenti'));{const o=exOff('rivestimenti'),h=ncDrop();put('rivestimenti',cbAlta?bCCA:bCCB,model(o[0]-h*.239,o[1]-h,o[2]))}if(ncVis()){const n=model(0,0,460*(1-dolce(NC.pos)));draw(bNCF,n);draw(bNCM,n);draw(bNCP,model())}put('sportelli',bHT,mo('sportelli'));put('sportelli',bSDR,mo('sportelli'));put('sportelli',bCL,mo('sportelli'));if(aqVis())draw(bWCi,model());put('rivestimenti',bW,mo('rivestimenti'))}
-  put('telaio',bA,mo('telaio'));if(vomOn)put('telaio',bVom,mo('telaio'));if(elOn){const e=mo('telaio');draw(bEL,e);if(elRear)draw(bELR,e);if(main){draw(bELL,e);if(elRear)draw(bELLR,e)}}put('forno',bFB,mo('forno'));put('cenerario',bASH,mo('cenerario'));if(track)put('binario',bT,mo('binario'));if(lamps)put('fanali',bLm,mo('fanali'));if(lamps&&!cab)put('fanali',bLr,mo('fanali'));
+  put('telaio',bA,mo('telaio'));/* il gruppo del freno resta pieno quando telaio e ruote sono trasparenti */if(GHOST.telaio>0&&GHOST.ruote<1)draw(bFRN,mo('telaio'));else put('telaio',bFRN,mo('telaio'));if(vomOn)put('telaio',bVom,mo('telaio'));if(elOn){const e=mo('telaio');draw(bEL,e);if(elRear)draw(bELR,e);if(main){draw(bELL,e);if(elRear)draw(bELLR,e)}}put('forno',bFB,mo('forno'));put('cenerario',bASH,mo('cenerario'));if(track)put('binario',bT,mo('binario'));if(lamps)put('fanali',bLm,mo('fanali'));if(lamps&&!cab)put('fanali',bLr,mo('fanali'));
   for(const s of[1,-1]){const off=s<0?1.5708:0,o=exOff('ruote',s);
    for(const x of AX)put('ruote',bD,model(x+o[0],RD+o[1],s*ZR0+o[2],th+off,s));
    put('ruote',bL,model(LX+o[0],RL+o[1],s*ZR0+o[2],th*RD/RL,s))}
