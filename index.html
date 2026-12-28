@@ -3468,6 +3468,7 @@ nav,#mnu{display:none!important}header{display:none}body.noL header{display:bloc
  #sR #imp{display:flex;align-items:center}#sR #impl{display:flex}#sR #impl button{height:74px;width:92px;flex:none}#sR #impd{position:fixed;left:8px;right:8px;top:44px;max-height:26vh;overflow:auto;background:#1b1c1ff2;padding:10px 12px;border-radius:12px;margin:0;z-index:24}#sR #impx{position:fixed;right:16px;bottom:calc(146px + 22vh - 34px);z-index:27;margin:0}#sR #impd{top:auto;bottom:146px;height:22vh;max-height:none;box-sizing:border-box;padding-right:48px}#sR>.chx{display:none}header,body.noL header{display:block}
  #sL{width:236px;transform:translateX(-100%);transition:transform .2s;z-index:45}body.dr #sL{transform:none;display:block}body #tR{display:none!important}body #tL{display:block!important;left:0;z-index:44}
  #annb,#pkb,#edb{bottom:102px}#pkl,#edp{bottom:146px}#edp{right:10px}.lb{font-size:10px}}
+.slm{display:flex;gap:4px;background:#0f1012;border-radius:9px;padding:3px;margin:8px 0 2px}.slm a{flex:1;text-align:center;padding:8px 6px;border-radius:7px;font-size:13px;font-weight:650;line-height:1.1;color:#ecebe7;text-decoration:none;white-space:nowrap}.slm a:hover{background:#35373c}.slm a:focus-visible{outline:2px solid #e3b04b;outline-offset:1px}.slm a[aria-current]{background:#e3b04b;color:#1b1c1f}header .slm{pointer-events:auto;width:176px;margin:0}header{z-index:23}header h1{display:none}
 /* Modifica: sul computer sta sopra la colonna di destra, cosi' non copre il tubo scelto */
 @media(min-width:900px){#edp{left:auto!important;background:#fff!important;right:0!important;top:0!important;bottom:auto!important;width:236px!important;max-width:none!important;max-height:100vh;box-sizing:border-box;overflow:auto;border-radius:0 0 0 12px!important;z-index:46!important}}
 </style>
@@ -3492,6 +3493,9 @@ const x=chiudiX(()=>$('impb').onclick());x.id='impx';$('impd').before(x);
 $('leg').prepend(chiudiX(()=>B.classList.add('noG')));$('sec').addEventListener('click',()=>B.classList.remove('noG'));
 $('trp').prepend(chiudiX(()=>$('trb').onclick()));$('trp').firstChild.style.alignSelf='flex-end';
 const mr=E('div','mr');mr.innerHTML='<b>FS 875.110</b><span>Locotender a vapore</span>';L.prepend(chiudiX(()=>tl.onclick()),mr);R.prepend(chiudiX(()=>tr.onclick()));
+// scelta della locomotiva: una pagina per ciascuna; nella colonna di sinistra e, quando e' chiusa o sul telefono, in alto. Conserva ?amici
+const slm=()=>{const n=E('div','slm');n.setAttribute('role','navigation');n.setAttribute('aria-label','Scegli la locomotiva');for(const [t,f] of[['875.110','index.html'],['880.001','880-001.html']]){const a=E('a','',t);a.href=f+(document.documentElement.classList.contains('amici')?'?amici':'');a.title='FS '+t;if(t==='875.110')a.setAttribute('aria-current','page');n.append(a)}return n};
+mr.after(slm());document.querySelector('header').append(slm());
 const sm=()=>innerWidth<900,rz=()=>dispatchEvent(new Event('resize'));
 const tl=E('button','tg','‹'),tr=E('button','tg','›');tl.id='tL';tr.id='tR';tl.title='Mostra le viste';tr.title='Mostra le animazioni';
 const sy=()=>{tl.textContent=(sm()?!B.classList.contains('dr'):B.classList.contains('noL'))?'›':'‹';tr.textContent=B.classList.contains('noR')?'‹':'›'};
